@@ -2,6 +2,7 @@
 import hashlib, json, time
 from functools import lru_cache
 from app.config import settings
+from app.constants import SUPPORT_MEMORY_KEYS
 DIM = 1024
 
 @lru_cache(maxsize=1)
@@ -64,4 +65,5 @@ def upsert_fact(thread_id, key, value):
 def search_memories(thread_id, question, top_k=5):
     result = index().query(vector=embedding(question), top_k=top_k, include_metadata=True,
                            namespace='customer-memory', filter={'thread_id': {'$eq': thread_id}})
-    return [m.metadata['text'] for m in result.matches if m.metadata and m.metadata.get('text')]
+    return [m.metadata['text'] for m in result.matches
+            if m.metadata and m.metadata.get('text') and m.metadata.get('key') in SUPPORT_MEMORY_KEYS]

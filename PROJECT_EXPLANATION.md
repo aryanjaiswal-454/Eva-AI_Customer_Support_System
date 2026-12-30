@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This repository implements a demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask a general question, or request a refund. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
+This repository implements a strict demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Casual and unsupported requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
 
 ## High-level structure
 
@@ -36,7 +36,7 @@ The `State` in `app/agents/workflow.py` carries the question, thread ID, detecte
 3. **Order agent** reads the matching seeded order from PostgreSQL.
 4. **Policy agent** embeds the question using Bedrock and retrieves up to four policy passages from the `company-policy` Pinecone namespace.
 5. **Approval agent** is reached for a refund when an order exists. It avoids reprocessing an already-refunded order and routes delivered orders to a separate manual return review message. For an eligible undelivered sample order, it creates or reuses a pending refund request and calls LangGraph `interrupt`.
-6. **Answer agent** generates general, policy-grounded, and memory answers with the Bedrock chat model. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
+6. **Answer agent** uses a strict Bedrock prompt and a separate grounding check for policy and support-memory answers. General or unsupported requests receive a fixed refusal. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
 
 LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the reviewer calls `/api/approve`. The API sends the decision as a resume command, then returns the final response and saves it in message history.
 
@@ -45,7 +45,7 @@ LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the rev
 - `app/services/aws_client.py` constructs the Bedrock Runtime client from explicit AWS keys or the standard AWS credential chain. If only one of access key and secret key is configured, it raises an error.
 - `app/services/llm.py` caches a `ChatBedrock` client and converts system/user prompts into a model response.
 - `app/services/memory.py` creates or validates the configured 1024-dimensional Pinecone serverless index. Bedrock Titan embeddings power policy search and memory writes. Policy vectors use namespace `company-policy`; personal facts use `customer-memory`, with a Pinecone metadata filter on `thread_id`.
-- `app/services/facts.py` extracts a small set of explicit user statements (name, programming language preference, notification preference, favorite food, and order ID). It also detects memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
+- `app/services/facts.py` extracts a small set of support-related user statements (name, notification preference, and order ID). It also detects support-memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
 - `app/services/guardrails.py` applies local regular-expression checks, then optionally invokes the NeMo input rail. The NeMo result is used as a block decision; generated NeMo replies are not returned as the support answer.
 
 ### Frontend

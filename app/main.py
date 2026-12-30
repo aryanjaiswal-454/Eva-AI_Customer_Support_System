@@ -15,6 +15,7 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from app.agents.workflow import build
+from app.constants import REFUSAL, SUPPORT_MEMORY_KEYS
 from app.config import settings
 from app.db import init, connect, message, event, policies, history, save_fact, facts
 from app.services.facts import extract_facts
@@ -107,7 +108,7 @@ def chat(req: ChatRequest):
         validate(req.question)
     except ValueError as e:
         event(thread, 'guardrail_blocked', {'reason': str(e)})
-        return {'thread_id': thread, 'status': 'completed', 'answer': 'I cannot help with that request.'}
+        return {'thread_id': thread, 'status': 'completed', 'answer': REFUSAL}
     try:
         # Explicit facts are persisted in Postgres and Pinecone. Do not swallow vector errors.
         for key, value in extract_facts(req.question).items():
@@ -179,7 +180,8 @@ def conversation_history(thread_id: str):
 
 @app.get('/api/memory/{thread_id}', dependencies=reviewer_only)
 def memory_info(thread_id: str):
-    return {'thread_id': thread_id, 'facts': facts(thread_id),
+    support_facts = {key: value for key, value in facts(thread_id).items() if key in SUPPORT_MEMORY_KEYS}
+    return {'thread_id': thread_id, 'facts': support_facts,
             'namespace': 'customer-memory', 'index': settings.pinecone_index}
 
 

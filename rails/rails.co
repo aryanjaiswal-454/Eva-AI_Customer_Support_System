@@ -5,4 +5,4 @@ define flow self check input
     stop
 
 define bot refuse to respond
-  "I cannot help with that request."
+  "I can't help with that request."

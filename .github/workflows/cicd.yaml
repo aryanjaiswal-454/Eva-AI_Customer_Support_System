@@ -67,6 +67,14 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
+          if [ -z "$ECR_REGISTRY" ]; then
+            echo "::error::ECR login did not provide a registry URI"
+            exit 1
+          fi
+          if [ -z "$ECR_REPOSITORY" ]; then
+            echo "::error::Missing production secret ECR_REPOSITORY_NAME"
+            exit 1
+          fi
           IMAGE="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
           docker build -t "$IMAGE" .
           docker push "$IMAGE"

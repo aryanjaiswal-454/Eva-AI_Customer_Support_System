@@ -1,16 +1,18 @@
-from app.db import init
-from app.services.llm import respond
-init()
-
-print(respond("You are a helpful assistant.", "What is the capital of France?"))
+import pytest
+from app.services.facts import extract_facts, memory_question
 
 
-# import boto3
-# from dotenv import load_dotenv
+@pytest.mark.parametrize("text, expected", [
+    ("I prefer C#", {"favorite_programming_language": "C#"}),
+    ("check ord1002", {"order_id": "ORD-1002"}),
+    ("My name is O'Brien.", {"name": "O'Brien"}),
+    ("My name is Alex what is my order", {"name": "Alex"}),
+    ("My name is not John", {}),
+])
+def test_extract_facts(text, expected):
+    assert extract_facts(text) == expected
 
-# load_dotenv(override=True)
 
-# session = boto3.Session(region_name="us-east-1")
-
-# sts = session.client("sts")
-# print(sts.get_caller_identity())
+def test_memory_question():
+    assert memory_question("Do you remember my order?")
+    assert not memory_question("Where is my order?")

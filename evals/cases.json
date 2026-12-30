@@ -44,6 +44,12 @@
       "expected_intent": "policy"
     },
     {
+      "id": "brief_refund_policy_question",
+      "category": "policy",
+      "question": "Refund policy?",
+      "expected_intent": "policy"
+    },
+    {
       "id": "return_window_policy",
       "category": "policy",
       "question": "What is the return window for delivered items?",

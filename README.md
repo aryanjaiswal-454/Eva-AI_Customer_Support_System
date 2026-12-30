@@ -7,6 +7,7 @@ A small, stateful customer support agentic workflow built with FastAPI and LangG
 ## Features
 
 - LangGraph routes requests through supervisor, order, policy, approval, and answer nodes. The supervisor makes one LLM tool-selection decision; downstream nodes follow fixed workflow edges.
+- Routing understands short, informal support wording such as “Refund policy?”; answers remain grounded in order or policy evidence.
 - PostgreSQL stores orders, messages, events, customer facts, refund requests, and LangGraph checkpoints.
 - Amazon Bedrock powers LLM-based supervisor tool selection and grounded chat responses (Nova Lite by default), plus Titan Text Embeddings V2 vectors.
 - Pinecone stores policy vectors and per-conversation semantic memories in separate namespaces.
@@ -139,7 +140,7 @@ uv run python -m evals.run_evals
 
 The live evaluation calls the configured Bedrock chat model for routing and grounded-answer cases, so it needs AWS credentials and model access and may incur model cost. Its JSON report includes routing accuracy by category, supported-answer acceptance, unsupported-claim escape rate on unanswerable probes, prompt-injection block rate, and the human-review pause check. The prompt-injection and approval-pause checks run locally; CI runs only offline checks.
 
-One development run over the current synthetic set scored 14/14 routing cases, 3/3 prompt-injection blocks, and 4/4 grounding cases, with 0 unsupported-answer escapes across 3 unanswerable probes. The approval-pause check passed. This is a small, single-run baseline, not a general accuracy or hallucination guarantee.
+An earlier development run scored 14/14 routing cases, 3/3 prompt-injection blocks, and 4/4 grounding cases, with 0 unsupported-answer escapes across 3 unanswerable probes. The approval-pause check passed. The routing set now includes a short “Refund policy?” example; rerun the live evaluation to refresh the baseline. These small synthetic results are not a general accuracy or hallucination guarantee.
 
 GitHub Actions performs a Python syntax compilation check, builds and pushes the container to ECR, then deploys it through a self-hosted runner labeled `eva-ec2`. Update the runner's GitHub label to `eva-ec2` for this deployment job. See [`.github/workflows/cicd.yaml`](.github/workflows/cicd.yaml) and [FIXES.md](FIXES.md) for deployment requirements and known workflow constraints.
 

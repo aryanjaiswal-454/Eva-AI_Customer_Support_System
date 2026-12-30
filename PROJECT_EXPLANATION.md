@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This repository implements a strict demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
+This repository implements a focused customer-support demo for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Eva interprets brief and informal support questions by likely meaning, while keeping factual answers tied to order or policy evidence. Brief greetings receive a short support-focused reply; unrelated requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
 
 ## How to describe the architecture
 
@@ -40,7 +40,7 @@ The `State` in `app/agents/workflow.py` carries the question, thread ID, detecte
 3. **Order agent** reads the matching seeded order from PostgreSQL.
 4. **Policy agent** embeds the question using Bedrock and retrieves up to four policy passages from the `company-policy` Pinecone namespace.
 5. **Approval agent** is reached for a refund when an order exists. It avoids reprocessing an already-refunded order and routes delivered orders to a separate manual return review message. For an eligible undelivered sample order, it creates or reuses a pending request and calls LangGraph `interrupt`. PostgreSQL locks the order row while creating a request, so another case cannot create a second pending request for that order. A repeat request in a new case receives an already-pending response instead.
-6. **Answer agent** uses a strict Bedrock prompt and a separate grounding check for policy and support-memory answers. General or unsupported requests receive a fixed refusal. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
+6. **Answer agent** uses Bedrock to phrase policy and support-memory answers from supplied evidence. Its prompt accepts natural, brief, or informal wording; a separate grounding check still rejects unsupported claims. General or unsupported requests receive a fixed refusal. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
 
 LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the reviewer calls `/api/approve`. The queue shows one card per order. If older data already contains multiple pending cases for one order, a single reviewer decision resumes or resolves every pending case for that order. The API returns the resolved thread IDs and saves the final response in message history.
 
@@ -97,9 +97,9 @@ The workflow finds the order and retrieves policy text. Undelivered, not-yet-ref
 
 ## Evaluation
 
-`evals/cases.json` labels 14 routing examples, 3 prompt-injection examples, and 4 grounding examples. The live command `uv run --frozen python -m evals.run_evals` calls Bedrock for routing and answer-grounding cases, then prints route accuracy, supported-answer acceptance, and the rate at which unanswerable probes receive a non-refusal. Its prompt-injection check uses Eva's input validation, and its human-review check invokes the approval node in an in-memory LangGraph with database calls stubbed. CI runs the offline checks without Bedrock calls.
+`evals/cases.json` labels 15 routing examples, including the short phrase “Refund policy?”, 3 prompt-injection examples, and 4 grounding examples. The live command `uv run --frozen python -m evals.run_evals` calls Bedrock for routing and answer-grounding cases, then prints route accuracy, supported-answer acceptance, and the rate at which unanswerable probes receive a non-refusal. Its prompt-injection check uses Eva's input validation, and its human-review check invokes the approval node in an in-memory LangGraph with database calls stubbed. CI runs the offline checks without Bedrock calls.
 
-One live run passed all 14 routing cases, all 3 injection blocks, and all 4 grounding cases. None of the 3 unanswerable probes escaped as an answer, and the approval pause passed. These are results for this small synthetic set in one run; they do not establish production accuracy or guarantee that Eva never hallucinates.
+An earlier live run passed all 14 then-current routing cases, all 3 injection blocks, and all 4 grounding cases. None of the 3 unanswerable probes escaped as an answer, and the approval pause passed. The short informal routing case was added afterward and has not yet been included in a live baseline. These small synthetic results do not establish production accuracy or guarantee that Eva never hallucinates.
 
 ## HTTP API
 

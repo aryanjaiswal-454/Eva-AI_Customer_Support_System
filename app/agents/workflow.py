@@ -3,22 +3,57 @@ import re
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
+from langchain_core.messages import SystemMessage, HumanMessage
 import rius
 from app.db import get_order, event, facts, history, record_refund_request, decide_refund_request
 from app.services.memory import search_policies, search_memories
-from app.services.facts import memory_question
 from app.constants import REFUSAL, SUPPORT_MEMORY_KEYS
-from app.services.llm import respond_grounded
+from app.services.llm import supervisor_model, respond_grounded
 
 
 
 ORDER_RE = re.compile(r'\bORD[-_ ]?(\d{4})\b', re.I)
 ORDER_LIKE_RE = re.compile(r'\bORD[-_ ]?\d+\b', re.I)
-GREETING_RE = re.compile(
-    r"\s*(?:(?:hi|hii|hello|hey|good morning|good afternoon|good evening)"
-    r"[.!?, ]*)+\s*",
-    re.IGNORECASE,
+REFUND_ELIGIBILITY_RE = re.compile(
+    r'\b(?:what|which)\s+(?:orders?|items?|purchases?)\b.*\b(?:refund\w*|funded|eligible|qualif\w*)\b',
+    re.I,
 )
+SUPERVISOR_TOOLS = [
+    {'type': 'function', 'function': {
+        'name': 'lookup_order',
+        'description': 'Look up a specific order and answer a status or tracking question.',
+        'parameters': {'type': 'object', 'properties': {'order_id': {'type': 'string'}},
+                       'required': ['order_id']},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'request_refund_review',
+        'description': 'Start the refund review workflow for one specific order. A human must approve it.',
+        'parameters': {'type': 'object', 'properties': {'order_id': {'type': 'string'}},
+                       'required': ['order_id']},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'search_company_policy',
+        'description': 'Find company policy about refunds, returns, shipping, cancellation, or eligibility.',
+        'parameters': {'type': 'object', 'properties': {'question': {'type': 'string'}},
+                       'required': ['question']},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'search_support_memory',
+        'description': 'Answer a question about support details the customer previously provided in this case.',
+        'parameters': {'type': 'object', 'properties': {'question': {'type': 'string'}},
+                       'required': ['question']},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'greet_customer',
+        'description': 'Handle a brief greeting when there is no customer-support question.',
+        'parameters': {'type': 'object', 'properties': {}, 'required': []},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'unsupported_request',
+        'description': 'Use for casual conversation beyond a brief greeting, or requests outside customer support.',
+        'parameters': {'type': 'object', 'properties': {}, 'required': []},
+    }},
+]
 
 
 class State(TypedDict, total=False):
@@ -36,22 +71,53 @@ class State(TypedDict, total=False):
 
 
 
-def classify(q):
-    q = q.lower()
-    if GREETING_RE.fullmatch(q): return 'greeting'
-    if memory_question(q): return 'memory'
-    if ORDER_LIKE_RE.search(q) and not ORDER_RE.search(q): return 'invalid_order'
-    if re.search(r'\b(?:what|which)\s+(?:orders?|items?|purchases?)\b.*\b(?:refund(?:ed)?|funded|eligible|qualif\w*)\b', q):
-        return 'policy'
-    wants = re.search(r'\b(refund|money back|cancel)\b', q)
-    if wants and ORDER_RE.search(q) and 'policy' not in q: return 'refund'
-    if re.search(r'\b(policy|return window|how (many days|long)|shipping (fee|charge)|'
-                 r'cancellation|eligible|damaged|lost in transit|return (a|an) (product|item))\b', q):
-        return 'policy'
-    if wants: return 'refund'
-    if ORDER_RE.search(q) or re.search(r'\b(status|where is|delivery|delayed|shipped|order)\b', q):
-        return 'status'
-    return 'general'
+def choose_route(question, known_order_id=''):
+    """Use the configured Bedrock model to select one bounded support action."""
+    prompt = (
+        'You are Eva support request router. Select exactly one listed tool. Do not answer the customer. '
+        'Use lookup_order for status, delivery, or tracking questions about one order. Use '
+        'request_refund_review only when the customer wants a refund for a specific order; it starts a '
+        'human approval workflow and never approves or executes payment. Use search_company_policy for '
+        'general refund eligibility, returns, shipping, cancellation, and other policy questions. Use '
+        'search_support_memory only for support details the customer previously stated in this case. '
+        'Use greet_customer only for a greeting with no support question. Use '
+        'unsupported_request for unrelated small talk and unsupported tasks. Do not guess order IDs. '
+        f'Previously supplied order ID for this case, if any: {known_order_id or "none"}.'
+    )
+    model = supervisor_model().bind_tools(SUPERVISOR_TOOLS, tool_choice='any')
+    result = model.invoke([SystemMessage(content=prompt), HumanMessage(content=question)])
+    calls = getattr(result, 'tool_calls', []) or []
+    if len(calls) != 1:
+        return 'routing_error', known_order_id
+
+    call = calls[0]
+    name = call.get('name')
+    args = call.get('args') or {}
+    mapping = {
+        'lookup_order': 'status',
+        'request_refund_review': 'refund',
+        'search_company_policy': 'policy',
+        'search_support_memory': 'memory',
+        'greet_customer': 'greeting',
+        'unsupported_request': 'general',
+    }
+    intent = mapping.get(name)
+    if intent is None:
+        return 'routing_error', known_order_id
+    if intent in ('status', 'refund'):
+        typed = {f'ORD-{number}' for number in ORDER_RE.findall(question)}
+        if len(typed) == 1:
+            return intent, typed.pop()
+        if len(typed) > 1:
+            return 'ambiguous_refund' if intent == 'refund' else 'ambiguous_order', ''
+
+        digits = re.sub(r'\D', '', str(args.get('order_id') or ''))
+        if len(digits) == 4 and re.search(rf'(?<!\d){digits}(?!\d)', question):
+            return intent, f'ORD-{digits}'
+        if ORDER_LIKE_RE.search(question):
+            return 'invalid_order', ''
+        return intent, known_order_id
+    return intent, known_order_id
 
 
 
@@ -59,11 +125,14 @@ def classify(q):
 def supervisor(s):
     q = s['question']; tid = s['thread_id']
     known = facts(tid)
-    match = ORDER_RE.search(q)
-    oid = 'ORD-' + match.group(1) if match else known.get('order_id', '')
-    intent = classify(q)
-    # The query is always searched against thread-isolated semantic memory.
-    memories = search_memories(tid, q)
+    saved_order_id = known.get('order_id', '')
+    try:
+        intent, oid = choose_route(q, saved_order_id)
+    except Exception as exc:
+        # Keep routing failures distinct from unsupported customer requests.
+        intent, oid = 'routing_error', saved_order_id
+        event(tid, 'supervisor_routing_error', {'error_type': type(exc).__name__})
+    memories = search_memories(tid, q) if intent == 'memory' else []
     event(tid, 'supervisor', {'intent': intent, 'order_id': oid, 'memories_found': len(memories)})
     return {'intent': intent, 'order_id': oid, 'known_facts': known, 'memories': memories,
             'order': None, 'policy': '', 'decision': '', 'answer': ''}
@@ -134,11 +203,25 @@ def answer_agent(s):
         answer = 'Hello. What can I help you with regarding your order or a support request?'
     elif intent == 'invalid_order':
         answer = 'Please check that order ID. Use the format ORD-XXXX or ORD_XXXX, where X should be a digit.'
+    elif intent == 'ambiguous_order':
+        answer = 'Your message includes more than one order ID. Which order should I check?'
+    elif intent == 'ambiguous_refund':
+        answer = 'Your message includes more than one order ID. Which order should I submit for human review?'
+    elif intent == 'routing_error':
+        answer = 'I could not route your request right now. Please try again.'
     elif intent == 'general':
         answer = REFUSAL
     elif intent == 'policy':
         if not s.get('policy'):
             answer = REFUSAL
+        elif REFUND_ELIGIBILITY_RE.search(q):
+            refund_policy = next((passage for passage in s['policy'].split('\n\n')
+                                  if 'refund requests for delayed, lost, or undelivered orders'
+                                  in passage.casefold()), None)
+            if refund_policy:
+                answer = refund_policy.split('\n', 1)[-1].strip()
+            else:
+                answer = REFUSAL
         else:
             answer = respond_grounded(
                 'You are a strict customer-support policy assistant. Answer only the customer question '

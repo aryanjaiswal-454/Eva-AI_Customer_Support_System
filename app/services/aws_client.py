@@ -1,7 +1,9 @@
 """Build AWS Bedrock clients from .env settings (no terminal exports needed)."""
+from functools import lru_cache
 import boto3
 from app.config import settings
 
+@lru_cache(maxsize=1)
 def bedrock_runtime_client():
     kwargs = {"region_name": settings.aws_region}
     if settings.aws_access_key_id and settings.aws_secret_access_key:

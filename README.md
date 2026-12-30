@@ -1,14 +1,14 @@
 # Eva AI Customer Support
 
-A small, stateful customer support demonstration built with FastAPI and LangGraph. It routes supported requests to order lookup, policy retrieval, or support memory. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Refund requests pause for a reviewer before the sample order record is updated.
+A small, stateful customer support agentic workflow built with FastAPI and LangGraph. An LLM supervisor selects one support action from a fixed tool list; LangGraph then follows a fixed route through deterministic lookup and approval nodes. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Refund requests pause for a reviewer before the sample order record is updated.
 
 > **Demo scope:** the included orders and policies are synthetic. Approving a refund only changes a PostgreSQL row; this project does not connect to a payment processor. Production use requires customer authentication, authorization, and operational hardening.
 
 ## Features
 
-- LangGraph routes requests through supervisor, order, policy, approval, and answer nodes.
+- LangGraph routes requests through supervisor, order, policy, approval, and answer nodes. The supervisor makes one LLM tool-selection decision; downstream nodes follow fixed workflow edges.
 - PostgreSQL stores orders, messages, events, customer facts, refund requests, and LangGraph checkpoints.
-- Amazon Bedrock provides chat responses (Nova Lite by default) and Titan Text Embeddings V2 vectors.
+- Amazon Bedrock powers LLM-based supervisor tool selection and grounded chat responses (Nova Lite by default), plus Titan Text Embeddings V2 vectors.
 - Pinecone stores policy vectors and per-conversation semantic memories in separate namespaces.
 - Deterministic checks and NeMo Guardrails block selected unsafe input.
 - HTTP Basic authentication protects reviewer endpoints using `ADMIN_API_KEY`.

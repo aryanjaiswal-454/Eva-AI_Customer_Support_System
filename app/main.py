@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from app.agents.workflow import build
 from app.constants import REFUSAL, SUPPORT_MEMORY_KEYS
 from app.config import settings
-from app.db import init, connect, message, event, policies, history, save_fact, facts
+from app.db import init, close_pool, connect, message, event, policies, history, save_fact, facts
 from app.services.facts import extract_facts
 from app.services.guardrails import validate
 from app.services.memory import seed_policies, upsert_fact
@@ -70,6 +70,7 @@ def startup():
 def shutdown():
     if _checkpoint_context is not None:
         _checkpoint_context.__exit__(None, None, None)
+    close_pool()
 
 
 class ChatRequest(BaseModel):

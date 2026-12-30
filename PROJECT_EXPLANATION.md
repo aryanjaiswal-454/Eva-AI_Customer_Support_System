@@ -4,6 +4,10 @@
 
 This repository implements a strict demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
 
+## How to describe the architecture
+
+Eva is an **agentic workflow with LLM tool-calling routing and human approval**. The Bedrock supervisor makes one bounded tool-selection decision. LangGraph then follows fixed edges through specialized nodes; the supervisor does not inspect each tool result and plan another step. The order and approval nodes use deterministic application code. The policy and memory searches use embeddings for retrieval. General policy and support-memory answers use a generative LLM plus a second LLM call that checks whether the claims are supported by the supplied evidence. The refund-eligibility FAQ returns its matching retrieved policy passage directly. The verifier decides whether to pass a generated answer or return the fixed refusal, but it does not choose another workflow action. These nodes are named `*_agent` in the source, but they are not independent autonomous agents, so “multi-agent system” would overstate the design.
+
 ## High-level structure
 
 ```text
@@ -31,7 +35,7 @@ FastAPI (app/main.py)
 
 The `State` in `app/agents/workflow.py` carries the question, thread ID, detected intent, order, retrieved policy, decision, known facts, semantic memories, and answer.
 
-1. **Supervisor** loads facts for the conversation, finds an order ID in the current text or saved facts, classifies intent, searches Pinecone for thread-filtered memories, and logs an event.
+1. **Supervisor** loads saved support facts and asks the configured Bedrock chat model to select one bounded action: look up an order, request human-reviewed refund processing, search policy, search support memory, greet, or refuse unsupported input. It validates any returned order ID, then searches Pinecone memory only when selected. It logs the chosen action.
 2. **Router** sends order status and refund intents to `order_agent`, policy questions to `policy_agent`, and other requests directly to `answer_agent`.
 3. **Order agent** reads the matching seeded order from PostgreSQL.
 4. **Policy agent** embeds the question using Bedrock and retrieves up to four policy passages from the `company-policy` Pinecone namespace.
@@ -76,7 +80,7 @@ PostgreSQL is authoritative for order status, refund state, facts, messages, and
 
 ### Order status
 
-`POST /api/chat` validates the question, extracts and saves explicit facts, saves the user message, and invokes the workflow under its thread ID. The supervisor detects an order/status intent. The order node reads PostgreSQL and the answer node formats the status and amount. The completed assistant response is saved to messages.
+`POST /api/chat` validates the question, extracts and saves explicit facts, saves the user message, and invokes the workflow under its thread ID. The Bedrock supervisor selects a support action from the provided tool schemas. The order node reads PostgreSQL and the answer node formats the status and amount. The completed assistant response is saved to messages.
 
 ### Policy question
 
@@ -84,7 +88,7 @@ The policy node embeds the question, searches Pinecone, and passes retrieved tex
 
 ### Memory question
 
-Extracted facts are written to PostgreSQL and Pinecone before the workflow begins. The supervisor reads PostgreSQL facts and performs a thread-filtered Pinecone search. The answer agent also includes recent saved conversation messages. The model is instructed not to invent missing facts.
+Extracted facts are written to PostgreSQL and Pinecone before the workflow begins. The supervisor reads PostgreSQL facts and performs a thread-filtered Pinecone search only when it selects support-memory lookup. The answer agent also includes recent saved conversation messages. The model is instructed not to invent missing facts.
 
 ### Refund request
 

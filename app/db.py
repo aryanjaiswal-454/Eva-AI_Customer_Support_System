@@ -1,17 +1,41 @@
 """PostgreSQL is the transactional source of truth; seed data is idempotent."""
 import json, uuid
 from pathlib import Path
-import psycopg
+from psycopg_pool import ConnectionPool
 from psycopg.rows import dict_row
 from app.config import settings
 
 
 DATA=Path(__file__).resolve().parents[1]/'data'
+_pool: ConnectionPool | None = None
+
+
+def open_pool():
+    global _pool
+    if not settings.database_url:
+        raise RuntimeError('DATABASE_URL is required')
+    if _pool is None:
+        _pool = ConnectionPool(
+            conninfo=settings.database_url,
+            min_size=1,
+            max_size=10,
+            kwargs={'row_factory': dict_row},
+            open=True,
+        )
+        _pool.wait(timeout=10)
+
+
+def close_pool():
+    global _pool
+    pool, _pool = _pool, None
+    if pool is not None:
+        pool.close()
 
 
 def connect():
-    if not settings.database_url: raise RuntimeError('DATABASE_URL is required')
-    return psycopg.connect(settings.database_url,row_factory=dict_row)
+    if _pool is None:
+        open_pool()
+    return _pool.connection()
 
 
 def init():

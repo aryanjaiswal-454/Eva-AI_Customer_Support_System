@@ -31,6 +31,7 @@ def ensure_index():
 def index():
     return ensure_index()
 
+@lru_cache(maxsize=256)
 def embedding(text):
     from app.services.aws_client import bedrock_runtime_client
     body = json.dumps({'inputText': text, 'dimensions': DIM, 'normalize': True})
@@ -49,6 +50,7 @@ def seed_policies(docs):
                              'metadata': {'text': content, 'title': doc['title']}}], namespace='company-policy')
     return {'indexed': len(docs), 'namespace': 'company-policy'}
 
+@lru_cache(maxsize=256)
 def search_policies(question, top_k=4):
     result = index().query(vector=embedding(question), top_k=top_k, include_metadata=True,
                            namespace='company-policy')

@@ -1,1 +1,151 @@
-# Eva-A_Multi_Agent_Customer_Support_System
+# Eva Customer Support System
+
+A small, stateful customer support demonstration built with FastAPI and LangGraph. It routes customer questions to order lookup, policy retrieval, conversation memory, or a general answer. Refund requests pause for a reviewer before the sample order record is updated.
+
+> **Demo scope:** the included orders and policies are synthetic. Approving a refund only changes a PostgreSQL row; this project does not connect to a payment processor. Production use requires customer authentication, authorization, and operational hardening.
+
+## Features
+
+- LangGraph routes requests through supervisor, order, policy, approval, and answer nodes.
+- PostgreSQL stores orders, messages, events, customer facts, refund requests, and LangGraph checkpoints.
+- Amazon Bedrock provides chat responses (Nova Lite by default) and Titan Text Embeddings V2 vectors.
+- Pinecone stores policy vectors and per-conversation semantic memories in separate namespaces.
+- Deterministic checks and NeMo Guardrails block selected unsafe input.
+- HTTP Basic authentication protects reviewer endpoints using `ADMIN_API_KEY`.
+- A browser chat interface displays responses and refund review controls.
+- Docker and GitHub Actions configuration support an AWS ECR and self-hosted EC2 deployment path.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser] --> API[FastAPI]
+    API --> G[LangGraph workflow]
+    G --> PG[(PostgreSQL<br/>orders, history, checkpoints)]
+    G --> BR[AWS Bedrock<br/>chat and embeddings]
+    BR --> PC[(Pinecone<br/>policy and thread memory)]
+    G --> HITL[Reviewer approval]
+    API --> R[Rius observability, optional]
+```
+
+See [PROJECT_EXPLANATION.md](PROJECT_EXPLANATION.md) for the component and request-flow walkthrough.
+
+## Requirements
+
+- Python 3.14 (see `.python-version` and `pyproject.toml`)
+- PostgreSQL with a database URL reachable by the application
+- AWS credentials with access to the configured Bedrock chat and embedding models
+- Pinecone API key and a serverless deployment region supported by your Pinecone account
+- Optional Rius API key for external observability
+
+The default embedding dimension is 1024. The configured Pinecone index must use that dimension.
+
+## Configure and run locally
+
+1. Create and activate a Python 3.14 virtual environment.
+
+   ```powershell
+   py -3.14 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install --upgrade pip
+   pip install -e .
+   ```
+
+2. Copy `.env.example` to `.env`, fill in your local values, and keep real credentials out of Git.
+
+   ```dotenv
+   DATABASE_URL=postgresql://user:password@localhost:5432/eva_support
+   AWS_REGION=us-east-1
+   AWS_ACCESS_KEY_ID=your-access-key
+   AWS_SECRET_ACCESS_KEY=your-secret-key
+   # AWS_SESSION_TOKEN=...  # only for temporary credentials
+   BEDROCK_CHAT_MODEL=amazon.nova-lite-v1:0
+   BEDROCK_EMBED_MODEL=amazon.titan-embed-text-v2:0
+   PINECONE_API_KEY=your-pinecone-key
+   PINECONE_INDEX=eva-vectordb
+   PINECONE_CLOUD=aws
+   PINECONE_REGION=us-east-1
+   ENABLE_NEMO=true
+   ADMIN_API_KEY=replace-with-a-long-random-reviewer-secret
+   RIUS_API_KEY=
+   RIUS_SERVICE_NAME=eva
+   RIUS_CAPTURE_CONTENT=false
+   ```
+
+   `.env.example` lists the supported settings and can be copied directly as the starting point.
+
+   AWS access key and secret can be omitted when the runtime has an AWS credential provider configured. `PINECONE_INDEX_NAME` is also accepted for compatibility with the deployment workflow. `ENABLE_NEMO` defaults to `true`; the NeMo input rail uses Bedrock too.
+
+3. Start the API and open `http://127.0.0.1:8000`.
+
+   ```powershell
+   uvicorn app.main:app --reload
+   ```
+
+At startup, the service creates its PostgreSQL tables, seeds the sample order and policy records if they do not already exist, prepares the Pinecone index, and upserts policy vectors. Existing seeded records are not overwritten by later JSON changes because seeding uses `ON CONFLICT DO NOTHING`.
+
+## Docker
+
+Build and run the app with environment variables supplied by your local secret manager or deployment platform:
+
+```powershell
+docker build -t eva-support .
+docker run --rm -p 8000:8000 --env-file .env eva-support
+```
+
+The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env` or test files.
+
+## API overview
+
+| Method and path | Purpose | Access |
+|---|---|---|
+| `GET /` | Serve the chat interface | Public |
+| `POST /api/chat` | Start or continue a conversation | Public |
+| `POST /api/approve` | Resume a pending refund decision | Reviewer Basic Auth |
+| `GET /api/events/{thread_id}` | Read the agent event trace | Reviewer Basic Auth |
+| `GET /api/orders` | Inspect sample orders | Reviewer Basic Auth |
+| `GET /api/refund-requests/{thread_id}` | Inspect refund review records | Reviewer Basic Auth |
+| `GET /api/memory/{thread_id}` | Inspect extracted facts | Reviewer Basic Auth |
+| `GET /api/history/{thread_id}` | Read a conversation history | Reviewer Basic Auth |
+| `GET /api/knowledge` | List policy document identifiers and titles | Public |
+| `GET /api/health` | Basic application readiness indicator | Public |
+
+Reviewer authentication uses HTTP Basic username `reviewer` and password from `ADMIN_API_KEY`. The page has a reviewer access key field; after connecting, the key stays in page memory for authenticated event and approval requests and is cleared when the page reloads. Keep this shared secret in the local environment or deployment secret store, and use TLS outside localhost.
+
+Chat request example:
+
+```json
+{
+  "question": "Where is ORD-1002?",
+  "thread_id": null
+}
+```
+
+The response includes a generated `thread_id`, a `status`, and either `answer` or an `approval` payload. Send the returned `thread_id` on subsequent messages in the same case.
+
+## Checks
+
+Run the unit tests with:
+
+```powershell
+pytest
+```
+
+GitHub Actions performs a Python syntax compilation check, builds and pushes the container to ECR, then deploys it through a self-hosted runner labeled `eva-ec2`. Update the runner's GitHub label to `eva-ec2` for this deployment job. See [`.github/workflows/cicd.yaml`](.github/workflows/cicd.yaml) and [FIXES.md](FIXES.md) for deployment requirements and known workflow constraints.
+
+## Repository map
+
+```text
+app/                 FastAPI app, workflow, integrations, frontend assets
+data/                Synthetic orders and policy source documents
+docs/                Existing architecture diagrams and project notes
+rails/               NeMo Guardrails configuration and input flow
+tests/               Unit tests for fact extraction and memory intent
+Dockerfile           Python 3.14 container image
+PROJECT_EXPLANATION.md  Detailed behavior and data-flow guide
+FIXES.md             Changes made and remaining issues
+```
+
+## License
+
+Distributed under the terms in [LICENSE](LICENSE).

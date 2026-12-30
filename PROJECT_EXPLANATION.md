@@ -1,0 +1,124 @@
+# Project Explanation
+
+## Purpose and scope
+
+This repository implements a demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask a general question, or request a refund. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
+
+## High-level structure
+
+```text
+Browser (HTML, CSS, JavaScript)
+        │ JSON over HTTP
+        ▼
+FastAPI (app/main.py)
+   ├── input validation and NeMo input rail
+   ├── reviewer-protected inspection and approval routes
+   └── LangGraph workflow (app/agents/workflow.py)
+       ├── PostgreSQL: orders, messages, events, facts, refund requests, checkpoints
+       ├── Amazon Bedrock: chat completion and embeddings
+       └── Pinecone: policy retrieval and thread-scoped semantic facts
+```
+
+## Files and responsibilities
+
+### Application and configuration
+
+- `app/main.py` creates the FastAPI app, serves the static interface, initializes database and services at startup, and exposes HTTP routes. It also starts Rius when an API key is configured. LangGraph checkpoints use the same PostgreSQL URL as the application data.
+- `app/config.py` loads settings from environment variables and `.env`. Model names, AWS region, Pinecone settings, Rius settings, NeMo enablement, and reviewer API key are defined here. Pinecone index configuration accepts `PINECONE_INDEX` and `PINECONE_INDEX_NAME`.
+- `app/db.py` owns PostgreSQL access and initialization. It creates tables, imports sample JSON data, and provides functions for messages, events, facts, policy source records, order reads, and refund request state transitions.
+
+### Agent workflow
+
+The `State` in `app/agents/workflow.py` carries the question, thread ID, detected intent, order, retrieved policy, decision, known facts, semantic memories, and answer.
+
+1. **Supervisor** loads facts for the conversation, finds an order ID in the current text or saved facts, classifies intent, searches Pinecone for thread-filtered memories, and logs an event.
+2. **Router** sends order status and refund intents to `order_agent`, policy questions to `policy_agent`, and other requests directly to `answer_agent`.
+3. **Order agent** reads the matching seeded order from PostgreSQL.
+4. **Policy agent** embeds the question using Bedrock and retrieves up to four policy passages from the `company-policy` Pinecone namespace.
+5. **Approval agent** is reached for a refund when an order exists. It avoids reprocessing an already-refunded order and routes delivered orders to a separate manual return review message. For an eligible undelivered sample order, it creates or reuses a pending refund request and calls LangGraph `interrupt`.
+6. **Answer agent** generates general, policy-grounded, and memory answers with the Bedrock chat model. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
+
+LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the reviewer calls `/api/approve`. The API sends the decision as a resume command, then returns the final response and saves it in message history.
+
+### Integrations
+
+- `app/services/aws_client.py` constructs the Bedrock Runtime client from explicit AWS keys or the standard AWS credential chain. If only one of access key and secret key is configured, it raises an error.
+- `app/services/llm.py` caches a `ChatBedrock` client and converts system/user prompts into a model response.
+- `app/services/memory.py` creates or validates the configured 1024-dimensional Pinecone serverless index. Bedrock Titan embeddings power policy search and memory writes. Policy vectors use namespace `company-policy`; personal facts use `customer-memory`, with a Pinecone metadata filter on `thread_id`.
+- `app/services/facts.py` extracts a small set of explicit user statements (name, programming language preference, notification preference, and order ID). It also detects memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
+- `app/services/guardrails.py` applies local regular-expression checks, then optionally invokes the NeMo input rail. The NeMo result is used as a block decision; generated NeMo replies are not returned as the support answer.
+
+### Frontend
+
+- `app/templates/index.html` defines the chat, approval controls, and event-trace panel.
+- `app/static/app.js` posts chat and approval requests, displays messages, renders pending approval details, and polls the event endpoint after a request.
+- `app/static/style.css` styles the responsive interface and supports the browser color preference.
+
+The browser includes a reviewer access key field. Once connected, it sends HTTP Basic credentials with event and approval calls and keeps the key in page memory until reload. The reviewer credential is shared rather than tied to individual staff identities.
+
+## Data and persistence
+
+`data/orders.json` has ten synthetic orders. At first startup each order is inserted only when its ID is absent. `data/policies.json` has eight synthetic policy documents, also inserted only when absent. PostgreSQL tables are:
+
+| Table | Role |
+|---|---|
+| `orders` | Demo order status, amount, delivered and refunded flags |
+| `events` | Workflow and error event details keyed by thread |
+| `messages` | User and assistant conversation messages |
+| `refund_requests` | Pending and completed reviewer decisions |
+| `memory_facts` | Explicit extracted key/value facts per thread |
+| `knowledge_documents` | Source policy text used to seed Pinecone |
+| LangGraph checkpoint tables | Persisted workflow state and interrupted runs |
+
+PostgreSQL is authoritative for order status, refund state, facts, messages, and source policies. Pinecone is a retrieval index: policy vectors are seeded at startup, and facts are embedded into a namespace scoped by thread ID. Updating the JSON source does not update existing PostgreSQL rows because initialization uses `ON CONFLICT DO NOTHING`; existing documents are nevertheless upserted into Pinecone from the current database contents at startup.
+
+## Request lifecycle
+
+### Order status
+
+`POST /api/chat` validates the question, extracts and saves explicit facts, saves the user message, and invokes the workflow under its thread ID. The supervisor detects an order/status intent. The order node reads PostgreSQL and the answer node formats the status and amount. The completed assistant response is saved to messages.
+
+### Policy question
+
+The policy node embeds the question, searches Pinecone, and passes retrieved text to the chat model with instructions to answer only from those passages. If no passages are returned, the application gives a fixed not-found answer.
+
+### Memory question
+
+Extracted facts are written to PostgreSQL and Pinecone before the workflow begins. The supervisor reads PostgreSQL facts and performs a thread-filtered Pinecone search. The answer agent also includes recent saved conversation messages. The model is instructed not to invent missing facts.
+
+### Refund request
+
+The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, which includes the request ID, order ID, amount, and reason. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, then calls `/api/approve`. An approved request updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
+
+## HTTP API
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /` | Returns the web interface |
+| `POST /api/chat` | Validates, persists, and routes a customer message |
+| `POST /api/approve` | Resumes a paused graph with an approval/rejection; reviewer auth required |
+| `GET /api/events/{thread_id}` | Reads workflow events; reviewer auth required |
+| `GET /api/orders` | Lists synthetic orders; reviewer auth required |
+| `GET /api/refund-requests/{thread_id}` | Lists refund requests; reviewer auth required |
+| `GET /api/memory/{thread_id}` | Shows extracted facts; reviewer auth required |
+| `GET /api/history/{thread_id}` | Shows message history; reviewer auth required |
+| `GET /api/knowledge` | Lists policy IDs and titles |
+| `GET /api/health` | Reports whether the workflow object initialized |
+
+The health route is a basic application check, not a dependency readiness check. It does not actively verify PostgreSQL, Bedrock, or Pinecone availability after startup.
+
+## Security and reliability boundaries
+
+- Chat and thread creation are public and not tied to an authenticated customer. UUID thread IDs are not a substitute for authorization.
+- Reviewer API access uses a shared Basic Auth secret. Store it securely and serve the app over TLS outside localhost.
+- The Python approval lock protects a single process only. Concurrent decisions across multiple workers/instances rely on database/workflow behavior, not a distributed application lock.
+- Prompt and input checks are defense-in-depth controls, not a guarantee against prompt injection or data disclosure.
+- The system stores conversation messages and may store explicit personal facts. Define retention, deletion, consent, and access rules before real customer data is used.
+- Refund approval changes the demonstration database only. There is no payment gateway, reconciliation, or refund settlement tracking.
+- Rius content capture is configurable. Keep it disabled unless the data handling implications are acceptable.
+
+## Build and deployment
+
+`Dockerfile` builds a Python 3.14 image and runs Uvicorn on port 8000. `.github/workflows/cicd.yaml` compiles Python sources, builds an image tagged with the commit SHA, pushes it to ECR, then deploys it using a self-hosted Linux runner labeled `eva-ec2`. Update the runner's GitHub label to match. The workflow requires AWS/ECR and app secrets in the GitHub `production` environment, plus a configured self-hosted runner with Docker access. Deployment replaces the named container and checks the root URL.
+
+The deployed service still needs the same externally reachable PostgreSQL, Bedrock permissions, Pinecone index settings, and reviewer secret. Details and known deployment limitations are in [FIXES.md](FIXES.md).

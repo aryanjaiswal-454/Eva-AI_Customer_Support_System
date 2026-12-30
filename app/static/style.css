@@ -136,6 +136,11 @@ input:focus-visible, button:focus-visible { outline: 3px solid #818cf8; outline-
 .hidden { display: none; }
 
 .events { height: min(56vh, 520px); min-height: 300px; overflow-y: auto; font-size: 13px; color: var(--muted); }
+.reviewer-login { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 4px; }
+.reviewer-login label { width: 100%; color: var(--muted); font-size: 13px; }
+.reviewer-login input { padding: 9px 10px; }
+.reviewer-login button { padding: 9px 12px; }
+.reviewer-status { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
 .event {
   margin-bottom: 8px;
   padding: 9px 12px;

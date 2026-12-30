@@ -347,7 +347,7 @@ wheels = [
 ]
 
 [[package]]
-name = "eva-a-multi-agent-customer-support-system"
+name = "eva-customer-support-system"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

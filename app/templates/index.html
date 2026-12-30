@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Enterprise Multi-Agent Support</title>
+  <title>Eva Customer Support</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div class="shell">
     <header>
       <div>
-        <h1>Enterprise Multi-Agent Support</h1>
+        <h1>Eva Customer Support</h1>
         <p>LangGraph · Bedrock · Pinecone · Human approval</p>
       </div>
       <span class="tag">Customer support console</span>
@@ -35,6 +35,12 @@
       </section>
       <aside class="panel">
         <h2>Agent execution trace</h2>
+        <form id="reviewer-login" class="reviewer-login">
+          <label for="reviewer-key">Reviewer access key</label>
+          <input id="reviewer-key" type="password" autocomplete="current-password" placeholder="Enter ADMIN_API_KEY">
+          <button type="submit">Connect reviewer</button>
+        </form>
+        <p id="reviewer-status" class="reviewer-status" role="status">Reviewer access is not connected.</p>
         <div id="events" class="events">Agent events will appear here.</div>
         <div class="hint">10 example orders are seeded from data/orders.json. Policy documents are seeded from data/policies.json. Visit /api/knowledge and /api/orders to inspect demo records. Refunds modify demo data only.</div>
       </aside>

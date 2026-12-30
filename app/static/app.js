@@ -1,14 +1,18 @@
 const $ = (selector) => document.querySelector(selector);
 const chat = $('#chat'), events = $('#events'), approval = $('#approval');
 const input = $('#question'), send = $('#send'), yes = $('#yes'), no = $('#no'), newCase = $('#new');
+const reviewerForm = $('#reviewer-login'), reviewerInput = $('#reviewer-key');
+const reviewerStatus = $('#reviewer-status');
 
 let thread = null;
 let busy = false;
 let pending = false; // waiting for a reviewer decision
+let reviewerKey = '';
 
 function updateControls() {
   input.disabled = send.disabled = busy || pending;
-  yes.disabled = no.disabled = newCase.disabled = busy;
+  yes.disabled = no.disabled = busy || !reviewerKey;
+  newCase.disabled = busy;
 }
 
 function bubble(text, cls) {
@@ -20,14 +24,23 @@ function bubble(text, cls) {
   return div;
 }
 
-async function post(url, data) {
+function reviewerHeaders() {
+  return reviewerKey ? { Authorization: 'Basic ' + btoa('reviewer:' + reviewerKey) } : {};
+}
+
+async function post(url, data, reviewer = false) {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(reviewer ? reviewerHeaders() : {}) },
     body: JSON.stringify(data),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (reviewer && res.status === 401) {
+      reviewerKey = '';
+      reviewerStatus.textContent = 'Reviewer key was rejected. Enter it again.';
+      updateControls();
+    }
     throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed');
   }
   return body;
@@ -37,7 +50,15 @@ async function refresh() {
   const current = thread;
   if (!current) return;
   try {
-    const res = await fetch('/api/events/' + encodeURIComponent(current));
+    const res = await fetch('/api/events/' + encodeURIComponent(current), {
+      headers: reviewerHeaders(),
+    });
+    if (res.status === 401 && reviewerKey) {
+      reviewerKey = '';
+      reviewerStatus.textContent = 'Reviewer key was rejected. Enter it again.';
+      updateControls();
+      return;
+    }
     if (!res.ok) return;
     const rows = await res.json();
     if (current !== thread) return; // a new case was started meanwhile
@@ -101,9 +122,30 @@ $('#form').addEventListener('submit', (e) => {
   run(() => post('/api/chat', { question, thread_id: thread }));
 });
 
-const decide = (approved) => run(() => post('/api/approve', { thread_id: thread, approved }));
+const decide = (approved) => run(() => post('/api/approve', { thread_id: thread, approved }, true));
 yes.onclick = () => decide(true);
 no.onclick = () => decide(false);
+
+reviewerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  reviewerKey = reviewerInput.value;
+  reviewerInput.value = '';
+  if (!reviewerKey) {
+    reviewerStatus.textContent = 'Enter the reviewer access key to enable approvals and traces.';
+    updateControls();
+    return;
+  }
+  try {
+    const response = await fetch('/api/orders', { headers: reviewerHeaders() });
+    if (!response.ok) throw new Error('Reviewer key was rejected.');
+    reviewerStatus.textContent = 'Reviewer access connected for this page session.';
+  } catch (err) {
+    reviewerKey = '';
+    reviewerStatus.textContent = err.message || 'Could not verify reviewer access.';
+  }
+  updateControls();
+  await refresh();
+});
 
 newCase.onclick = () => {
   thread = null;

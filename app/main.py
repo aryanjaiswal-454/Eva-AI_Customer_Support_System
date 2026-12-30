@@ -22,7 +22,7 @@ from app.services.guardrails import validate
 from app.services.memory import seed_policies, upsert_fact
 
 BASE = Path(__file__).parent
-app = FastAPI(title='Enterprise Multi-Agent Support')
+app = FastAPI(title='Eva Customer Support')
 app.mount('/static', StaticFiles(directory=BASE/'static'), name='static')
 templates = Jinja2Templates(directory=BASE/'templates')
 workflow = None
@@ -170,8 +170,8 @@ def orders():
     return {'orders': [dict(r, amount=float(r['amount'])) for r in rows]}
 
 
-# Still open: needs customer login and a thread ownership check.
-@app.get('/api/history/{thread_id}')
+# Reviewer-only until customer authentication and thread ownership checks exist.
+@app.get('/api/history/{thread_id}', dependencies=reviewer_only)
 def conversation_history(thread_id: str):
     return history(thread_id)
 

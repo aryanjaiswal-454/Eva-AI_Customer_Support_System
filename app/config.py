@@ -1,3 +1,4 @@
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -8,7 +9,10 @@ class Settings(BaseSettings):
     bedrock_chat_model: str = 'amazon.nova-lite-v1:0'
     bedrock_embed_model: str = 'amazon.titan-embed-text-v2:0'
     pinecone_api_key: str = ''
-    pinecone_index: str = 'eva-vectordb'
+    pinecone_index: str = Field(
+        default='eva-vectordb',
+        validation_alias=AliasChoices('PINECONE_INDEX', 'PINECONE_INDEX_NAME'),
+    )
     pinecone_cloud: str = 'aws'
     pinecone_region: str = 'us-east-1'
     database_url: str = ''
@@ -16,6 +20,7 @@ class Settings(BaseSettings):
     rius_service_name: str = 'eva'
     rius_capture_content: bool = False
     enable_nemo: bool = True
+    admin_api_key: str = ''
     model_config = SettingsConfigDict(env_file='.env', extra='ignore')
 
     

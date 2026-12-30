@@ -2,12 +2,52 @@ const $ = (selector) => document.querySelector(selector);
 const chat = $('#chat'), events = $('#events'), approval = $('#approval');
 const input = $('#question'), send = $('#send'), yes = $('#yes'), no = $('#no'), newCase = $('#new');
 const reviewerForm = $('#reviewer-login'), reviewerInput = $('#reviewer-key');
-const reviewerStatus = $('#reviewer-status');
+const reviewerLed = $('#reviewer-led'), reviewerStatusText = $('#reviewer-status-text');
 
 let thread = null;
 let busy = false;
 let pending = false; // waiting for a reviewer decision
+let pendingApproval = null;
 let reviewerKey = '';
+const SESSION_KEY = 'eva-support-session';
+
+function saveSession() {
+  const messages = [...chat.querySelectorAll('.bubble[data-persist="true"]')].map((el) => ({
+    text: el.textContent,
+    role: el.classList.contains('user') ? 'user' : 'ai',
+  }));
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ thread, messages, pendingApproval }));
+  } catch (err) {
+    console.warn('Could not save the chat session', err);
+  }
+}
+
+function restoreSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!saved || !Array.isArray(saved.messages)) return;
+    thread = typeof saved.thread === 'string' ? saved.thread : null;
+    chat.replaceChildren();
+    saved.messages.forEach((message) => bubble(message.text, message.role, false));
+    if (saved.pendingApproval && typeof saved.pendingApproval === 'object') {
+      pendingApproval = saved.pendingApproval;
+      pending = true;
+      $('#approvalText').textContent =
+        `Order ${pendingApproval.order_id} · $${Number(pendingApproval.amount).toFixed(2)} · ${pendingApproval.reason}`;
+      approval.classList.remove('hidden');
+    }
+  } catch (err) {
+    console.warn('Could not restore the chat session', err);
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+}
+
+function setReviewerStatus(connected, text) {
+  reviewerLed.dataset.state = connected ? 'connected' : 'disconnected';
+  reviewerLed.setAttribute('aria-label', connected ? 'Connected' : 'Disconnected');
+  reviewerStatusText.textContent = text;
+}
 
 function updateControls() {
   input.disabled = send.disabled = busy || pending;
@@ -15,12 +55,14 @@ function updateControls() {
   newCase.disabled = busy;
 }
 
-function bubble(text, cls) {
+function bubble(text, cls, persist = true) {
   const div = document.createElement('div');
   div.className = 'bubble ' + cls;
+  div.dataset.persist = String(persist);
   div.textContent = text;
   chat.append(div);
   chat.scrollTop = chat.scrollHeight;
+  if (persist) saveSession();
   return div;
 }
 
@@ -38,7 +80,7 @@ async function post(url, data, reviewer = false) {
   if (!res.ok) {
     if (reviewer && res.status === 401) {
       reviewerKey = '';
-      reviewerStatus.textContent = 'Reviewer key was rejected. Enter it again.';
+      setReviewerStatus(false, 'Reviewer key was rejected. Enter it again.');
       updateControls();
     }
     throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed');
@@ -59,7 +101,7 @@ async function refresh() {
     });
     if (res.status === 401 && reviewerKey) {
       reviewerKey = '';
-      reviewerStatus.textContent = 'Reviewer key was rejected. Enter it again.';
+      setReviewerStatus(false, 'Reviewer key was rejected. Enter it again.');
       updateControls();
       return;
     }
@@ -85,6 +127,7 @@ async function refresh() {
 function render(result) {
   thread = result.thread_id;
   pending = result.status === 'approval_required';
+  pendingApproval = pending ? result.approval : null;
   approval.classList.toggle('hidden', !pending);
   if (pending) {
     const a = result.approval;
@@ -94,6 +137,7 @@ function render(result) {
   } else {
     bubble(result.answer, 'ai');
   }
+  saveSession();
 }
 
 // Runs one request at a time and shows a waiting message.
@@ -101,7 +145,7 @@ async function run(request) {
   if (busy) return;
   busy = true;
   updateControls();
-  const typing = bubble('Working on it…', 'ai');
+  const typing = bubble('Working...', 'ai', false);
   try {
     const result = await request();
     typing.remove();
@@ -135,17 +179,17 @@ reviewerForm.addEventListener('submit', async (e) => {
   reviewerKey = reviewerInput.value;
   reviewerInput.value = '';
   if (!reviewerKey) {
-    reviewerStatus.textContent = 'Enter the reviewer access key to enable approvals and traces.';
+    setReviewerStatus(false, 'Enter the reviewer access key to enable approvals and traces.');
     updateControls();
     return;
   }
   try {
     const response = await fetch('/api/orders', { headers: reviewerHeaders() });
     if (!response.ok) throw new Error('Reviewer key was rejected.');
-    reviewerStatus.textContent = 'Reviewer access connected for this page session.';
+    setReviewerStatus(true, 'Reviewer access connected for this page session.');
   } catch (err) {
     reviewerKey = '';
-    reviewerStatus.textContent = err.message || 'Could not verify reviewer access.';
+    setReviewerStatus(false, err.message || 'Could not verify reviewer access.');
   }
   updateControls();
   await refresh();
@@ -154,6 +198,8 @@ reviewerForm.addEventListener('submit', async (e) => {
 newCase.onclick = () => {
   thread = null;
   pending = false;
+  pendingApproval = null;
+  sessionStorage.removeItem(SESSION_KEY);
   approval.classList.add('hidden');
   chat.replaceChildren();
   events.textContent = 'Agent events will appear here.';
@@ -161,3 +207,6 @@ newCase.onclick = () => {
   updateControls();
   input.focus();
 };
+
+restoreSession();
+updateControls();

@@ -15,7 +15,7 @@ PATTERNS = (
         r"\bi (?:now )?prefer\s+(email|sms|text|phone)\s+notifications?\b")),
 )
 
-ORDER_ID = _compile(r"\bORD[- ]?(\d{4})\b")
+ORDER_ID = _compile(r"\bORD[-_ ]?(\d{4})\b")
 
 MEMORY_QUESTION = _compile(
     r"\b(?:what(?:'s| is| was) my (?:name|favou?rite|order (?:number|id))"

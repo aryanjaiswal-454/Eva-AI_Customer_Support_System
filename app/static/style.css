@@ -140,7 +140,19 @@ input:focus-visible, button:focus-visible { outline: 3px solid #818cf8; outline-
 .reviewer-login label { width: 100%; color: var(--muted); font-size: 13px; }
 .reviewer-login input { padding: 9px 10px; }
 .reviewer-login button { padding: 9px 12px; }
-.reviewer-status { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
+.reviewer-status { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
+.status-led {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dc2626;
+  box-shadow: 0 0 0 3px rgb(220 38 38 / 16%);
+}
+.status-led[data-state="connected"] {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 18%);
+}
 .event {
   margin-bottom: 8px;
   padding: 9px 12px;

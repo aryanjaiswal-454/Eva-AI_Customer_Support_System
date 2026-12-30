@@ -12,7 +12,8 @@ from app.services.llm import respond_grounded
 
 
 
-ORDER_RE = re.compile(r'\bORD[- ]?(\d{4})\b', re.I)
+ORDER_RE = re.compile(r'\bORD[-_ ]?(\d{4})\b', re.I)
+ORDER_LIKE_RE = re.compile(r'\bORD[-_ ]?\d+\b', re.I)
 GREETING_RE = re.compile(
     r"\s*(?:(?:hi|hii|hello|hey|good morning|good afternoon|good evening)"
     r"[.!?, ]*)+\s*",
@@ -39,6 +40,7 @@ def classify(q):
     q = q.lower()
     if GREETING_RE.fullmatch(q): return 'greeting'
     if memory_question(q): return 'memory'
+    if ORDER_LIKE_RE.search(q) and not ORDER_RE.search(q): return 'invalid_order'
     wants = re.search(r'\b(refund|money back|cancel)\b', q)
     if wants and ORDER_RE.search(q) and 'policy' not in q: return 'refund'
     if re.search(r'\b(policy|return window|how (many days|long)|shipping (fee|charge)|'
@@ -109,7 +111,7 @@ def answer_agent(s):
         context = '\n'.join(f'{k}: {v}' for k, v in support_facts.items()) + '\n' + '\n'.join(memories)
         prior = history(tid, limit=20)
         support_terms = re.compile(
-            r'\b(?:order|refund|shipping|delivery|return|policy|cancel|tracking|status)\b|\bORD[- ]?\d{4}\b',
+            r'\b(?:order|refund|shipping|delivery|return|policy|cancel|tracking|status)\b|\bORD[-_ ]?\d{4}\b',
             re.IGNORECASE,
         )
         transcript = '\n'.join(
@@ -128,6 +130,8 @@ def answer_agent(s):
         )
     elif intent == 'greeting':
         answer = 'Hello. What can I help you with regarding your order or a support request?'
+    elif intent == 'invalid_order':
+        answer = 'Please check that order ID. Use the format ORD-XXXX or ORD_XXXX, where X should be a digit.'
     elif intent == 'general':
         answer = REFUSAL
     elif intent == 'policy':
@@ -145,14 +149,14 @@ def answer_agent(s):
             )
     elif intent == 'refund':
         if not s.get('order_id'): answer = 'Please provide your order ID to request a refund.'
-        elif not s.get('order'): answer = REFUSAL
+        elif not s.get('order'): answer = f"I couldn't find order {s['order_id']}. Please check the ID and try again."
         else:
             answer = {'approved': 'The human reviewer approved the refund request. The order record was updated; no payment gateway transfer was executed.',
                       'rejected': 'The human reviewer rejected this refund request.',
                       'needs_return_review': 'This delivered order needs a separate return investigation before a refund can be considered.',
                       'already_refunded': 'This order has already been marked as refunded.'}.get(s.get('decision'), 'Awaiting human review.')
     elif not s.get('order_id'): answer = 'Please provide your order ID.'
-    elif not s.get('order'): answer = REFUSAL
+    elif not s.get('order'): answer = f"I couldn't find order {s['order_id']}. Please check the ID and try again."
     else:
         order=s['order']; answer=f"Order {order['id']} status: {order['status']}. Amount: ${order['amount']:.2f}."
     event(tid, 'answer_agent', {'intent': intent, 'answer_preview': answer[:200]})

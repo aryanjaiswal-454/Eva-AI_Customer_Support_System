@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Eva- AI Customer Support</title>
-  <link rel="stylesheet" href="../static/style.css">
+  <link rel="stylesheet" href="../static/style.css?v=reviewer-tabs-1">
 </head>
 <body>
   <div class="shell">
@@ -45,23 +45,28 @@
             <button id="reviewer-disconnect" class="secondary" type="button">Disconnect</button>
           </div>
           <p id="reviewer-notice" class="reviewer-notice" role="status"></p>
-          <section class="reviewer-section" aria-labelledby="refund-queue-heading">
-            <div class="reviewer-section-heading">
-              <h3 id="refund-queue-heading">Pending refund requests</h3>
-              <button id="refresh-refunds" class="secondary" type="button">Refresh</button>
-            </div>
-            <p id="refund-queue-status" class="queue-status" role="status">Loading requests...</p>
-            <div id="refund-queue" class="refund-queue"></div>
-          </section>
-          <section class="reviewer-section trace-section" aria-labelledby="trace-heading">
-            <h3 id="trace-heading">Agent execution trace</h3>
-            <div id="events" class="events">Select a case to load its trace.</div>
-          </section>
+          <div class="reviewer-tabs" role="tablist" aria-label="Reviewer workspace">
+            <button id="reviewer-requests-tab" class="reviewer-tab active" type="button" role="tab" aria-selected="true" aria-controls="refund-queue-panel">Refund requests</button>
+            <button id="reviewer-trace-tab" class="reviewer-tab" type="button" role="tab" aria-selected="false" aria-controls="trace-panel">Agent trace</button>
+          </div>
+          <div class="reviewer-workspace">
+            <section id="refund-queue-panel" class="reviewer-section" role="tabpanel" aria-labelledby="reviewer-requests-tab">
+              <div class="reviewer-section-heading">
+                <h3 id="refund-queue-heading">Pending refund requests</h3>
+                <button id="refresh-refunds" class="secondary" type="button">Refresh</button>
+              </div>
+              <p id="refund-queue-status" class="queue-status" role="status">Loading requests...</p>
+              <div id="refund-queue" class="refund-queue"></div>
+            </section>
+            <section id="trace-panel" class="reviewer-section" role="tabpanel" aria-labelledby="reviewer-trace-tab" hidden>
+              <div id="events" class="events">Select a case to load its trace.</div>
+            </section>
+          </div>
           <div class="hint">100 example orders are seeded from data/orders.json. Policy documents are seeded from data/policies.json. Refund approvals update demo data only; no payment is sent.</div>
         </section>
       </aside>
     </main>
   </div>
-  <script src="../static/app.js"></script>
+  <script src="../static/app.js?v=reviewer-tabs-1"></script>
 </body>
 </html>

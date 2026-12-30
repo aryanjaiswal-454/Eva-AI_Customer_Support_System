@@ -39,10 +39,10 @@ The `State` in `app/agents/workflow.py` carries the question, thread ID, detecte
 2. **Router** sends order status and refund intents to `order_agent`, policy questions to `policy_agent`, and other requests directly to `answer_agent`.
 3. **Order agent** reads the matching seeded order from PostgreSQL.
 4. **Policy agent** embeds the question using Bedrock and retrieves up to four policy passages from the `company-policy` Pinecone namespace.
-5. **Approval agent** is reached for a refund when an order exists. It avoids reprocessing an already-refunded order and routes delivered orders to a separate manual return review message. For an eligible undelivered sample order, it creates or reuses a pending refund request and calls LangGraph `interrupt`.
+5. **Approval agent** is reached for a refund when an order exists. It avoids reprocessing an already-refunded order and routes delivered orders to a separate manual return review message. For an eligible undelivered sample order, it creates or reuses a pending request and calls LangGraph `interrupt`. PostgreSQL locks the order row while creating a request, so another case cannot create a second pending request for that order. A repeat request in a new case receives an already-pending response instead.
 6. **Answer agent** uses a strict Bedrock prompt and a separate grounding check for policy and support-memory answers. General or unsupported requests receive a fixed refusal. Order status and refund results use deterministic text based on database state. The workflow records an answer event.
 
-LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the reviewer calls `/api/approve`. The API sends the decision as a resume command, then returns the final response and saves it in message history.
+LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the reviewer calls `/api/approve`. The queue shows one card per order. If older data already contains multiple pending cases for one order, a single reviewer decision resumes or resolves every pending case for that order. The API returns the resolved thread IDs and saves the final response in message history.
 
 ### Integrations
 
@@ -57,9 +57,9 @@ LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the rev
 
 - `app/templates/index.html` defines the customer chat, reviewer sign-in, and reviewer-only queue and trace sections.
 - `app/static/app.js` displays customer refund-request confirmations, reveals the reviewer console only after key verification, and submits queue decisions to the approval API.
-- `app/static/style.css` styles the responsive interface and supports the browser color preference.
+- `app/static/style.css` styles the responsive light-mode interface. The reviewer console shows the full-width request queue and execution trace on separate tabs, each with its own scroll area; the queue no longer expands the page as requests accumulate.
 
-The browser includes a reviewer access key field. Once connected, it reveals the pending refund queue and trace panel, sends HTTP Basic credentials with queue, event, and approval calls, and keeps the key in page memory until reload. The reviewer credential is shared rather than tied to individual staff identities.
+The browser includes a reviewer access key field. Once connected, it reveals the pending refund queue and trace tabs, sends HTTP Basic credentials with queue, event, and approval calls, and keeps the key in page memory until reload. Queue cards are grouped by order; selecting one opens its execution trace. The reviewer credential is shared rather than tied to individual staff identities.
 
 ## Data and persistence
 
@@ -70,7 +70,7 @@ The browser includes a reviewer access key field. Once connected, it reveals the
 | `orders` | Demo order status, amount, delivered and refunded flags |
 | `events` | Workflow and error event details keyed by thread |
 | `messages` | User and assistant conversation messages |
-| `refund_requests` | Pending and completed reviewer decisions |
+| `refund_requests` | Pending and completed reviewer decisions; the active queue groups pending rows by order |
 | `memory_facts` | Explicit extracted key/value facts per thread |
 | `knowledge_documents` | Source policy text used to seed Pinecone |
 | LangGraph checkpoint tables | Persisted workflow state and interrupted runs |
@@ -93,7 +93,7 @@ Extracted facts are written to PostgreSQL and Pinecone before the workflow begin
 
 ### Refund request
 
-The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, a customer-facing message that the request is pending, and an `approval` payload describing that request. Customers do not see approval controls. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, views pending requests from `GET /api/refund-requests`, and resolves a case through `/api/approve`. An approved request updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
+The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, a customer-facing message that the request is pending, and an `approval` payload describing that request. Customers do not see approval controls. If another case requests a refund for an order that already has a pending request, Eva does not create another database row or reviewer card. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, views requests grouped by order from `GET /api/refund-requests`, and resolves an order through `/api/approve`. One decision applies to every older pending case for that order. An approval updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
 
 ## Evaluation
 
@@ -107,8 +107,8 @@ One live run passed all 14 routing cases, all 3 injection blocks, and all 4 grou
 |---|---|
 | `GET /` | Returns the web interface |
 | `POST /api/chat` | Validates, persists, and routes a customer message |
-| `POST /api/approve` | Resumes a paused graph with an approval/rejection; reviewer auth required |
-| `GET /api/refund-requests` | Lists pending refund requests across cases; reviewer auth required |
+| `POST /api/approve` | Resolves all pending cases for the selected order; reviewer auth required |
+| `GET /api/refund-requests` | Lists pending refund requests grouped by order; reviewer auth required |
 | `GET /api/events/{thread_id}` | Reads workflow events; reviewer auth required |
 | `GET /api/orders` | Lists synthetic orders; reviewer auth required |
 | `GET /api/refund-requests/{thread_id}` | Lists refund requests; reviewer auth required |

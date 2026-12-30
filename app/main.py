@@ -18,7 +18,8 @@ from app.agents.workflow import build
 from app.constants import REFUSAL, SUPPORT_MEMORY_KEYS
 from app.config import settings
 from app.db import (init, close_pool, connect, message, event, policies, history, save_fact, facts,
-                    get_pending_refund_requests)
+                    get_pending_refund_requests, get_pending_refund_requests_for_order,
+                    get_refund_request, decide_refund_request)
 from app.services.facts import extract_facts
 from app.services.guardrails import validate
 from app.services.memory import seed_policies, upsert_fact
@@ -80,7 +81,8 @@ class ChatRequest(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
-    thread_id: str
+    request_id: str | None = None
+    thread_id: str | None = None
     approved: bool
 
 
@@ -93,7 +95,8 @@ def view(thread_id):
             'status': 'approval_required',
             'approval': approval,
             'answer': (f"Your refund request for {approval['order_id']} has been submitted. "
-                       'A reviewer will review it; it has not been approved yet.'),
+                       'A reviewer will review it; it has not been approved yet. '
+                       'Start a new case to keep chatting while you wait.'),
         }
     return {'thread_id': thread_id, 'status': 'completed',
             'answer': state.values.get('answer', 'No response available.')}
@@ -138,19 +141,52 @@ def chat(req: ChatRequest):
 @app.post('/api/approve', dependencies=reviewer_only)
 @rius.observe
 def approve(req: ApprovalRequest):
-    config = {'configurable': {'thread_id': req.thread_id}}
+    if not req.request_id and not req.thread_id:
+        raise HTTPException(400, 'A refund request ID is required')
     with _approval_lock:
-        if not workflow.get_state(config).interrupts:
-            raise HTTPException(409, 'No pending approval for this case')
+        selected = get_refund_request(request_id=req.request_id, thread_id=req.thread_id)
+        if not selected or selected['decision'] != 'pending':
+            raise HTTPException(409, 'This refund request is no longer pending')
+        pending_requests = get_pending_refund_requests_for_order(selected['order_id'])
+        if not pending_requests:
+            raise HTTPException(409, 'No pending requests remain for this order')
+
+        resolved_threads = []
+        answer = ''
         try:
-            workflow.invoke(Command(resume={'approved': req.approved}), config=config)
+            # Old duplicate submissions for one order are shown as a single queue
+            # card. Resolve every paused case behind that card together.
+            for pending_request in pending_requests:
+                thread_id = pending_request['thread_id']
+                config = {'configurable': {'thread_id': thread_id}}
+                state = workflow.get_state(config)
+                if state.interrupts:
+                    workflow.invoke(Command(resume={'approved': req.approved}), config=config)
+                    result = view(thread_id)
+                    if result['status'] == 'completed':
+                        message(thread_id, 'assistant', result['answer'])
+                        if thread_id == selected['thread_id'] or not answer:
+                            answer = result['answer']
+                else:
+                    outcome = decide_refund_request(pending_request['id'], req.approved)
+                    event(thread_id, 'approval_decision', {
+                        'decision': outcome, 'order_id': selected['order_id'],
+                    })
+                    answer = answer or (
+                        f"Refund request for {selected['order_id']} was "
+                        f"{'approved' if req.approved else 'rejected'}."
+                    )
+                    message(thread_id, 'assistant', answer)
+                resolved_threads.append(thread_id)
         except Exception:
             logging.getLogger(__name__).exception('Approval workflow failed')
             raise HTTPException(500, 'Approval failed; inspect server logs.')
-        result = view(req.thread_id)
-    if result['status'] == 'completed':
-        message(req.thread_id, 'assistant', result['answer'])
-    return result
+    return {
+        'thread_id': selected['thread_id'],
+        'status': 'completed',
+        'answer': answer or f"Refund request for {selected['order_id']} was resolved.",
+        'resolved_threads': resolved_threads,
+    }
 
 
 @app.get('/api/events/{thread_id}', dependencies=reviewer_only)
@@ -208,4 +244,5 @@ def pending_refund_queue():
     rows = get_pending_refund_requests()
     return [{'id': str(r['id']), 'thread_id': r['thread_id'], 'order_id': r['order_id'],
              'order_status': r['order_status'], 'amount': float(r['amount']),
-             'created_at': r['created_at'].isoformat()} for r in rows]
+             'created_at': r['created_at'].isoformat(),
+             'request_count': int(r['request_count'])} for r in rows]

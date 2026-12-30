@@ -7,6 +7,8 @@ const reviewerConsole = $('#reviewer-console'), reviewerNotice = $('#reviewer-no
 const reviewerLed = $('#reviewer-led'), reviewerStatusText = $('#reviewer-status-text');
 const refundQueue = $('#refund-queue'), refundQueueStatus = $('#refund-queue-status');
 const refreshRefunds = $('#refresh-refunds'), reviewerDisconnect = $('#reviewer-disconnect');
+const requestsTab = $('#reviewer-requests-tab'), traceTab = $('#reviewer-trace-tab');
+const requestsPanel = $('#refund-queue-panel'), tracePanel = $('#trace-panel');
 
 let thread = null;
 let busy = false;
@@ -60,6 +62,18 @@ function updateControls() {
   refundQueue.querySelectorAll('button').forEach((button) => {
     button.disabled = reviewerBusy;
   });
+}
+
+function showReviewerView(view) {
+  const showRequests = view === 'requests';
+  requestsTab.classList.toggle('active', showRequests);
+  traceTab.classList.toggle('active', !showRequests);
+  requestsTab.setAttribute('aria-selected', String(showRequests));
+  traceTab.setAttribute('aria-selected', String(!showRequests));
+  requestsTab.tabIndex = showRequests ? 0 : -1;
+  traceTab.tabIndex = showRequests ? -1 : 0;
+  requestsPanel.hidden = !showRequests;
+  tracePanel.hidden = showRequests;
 }
 
 function bubble(text, cls, persist = true) {
@@ -142,18 +156,22 @@ function renderRefundQueue(requests) {
     return;
   }
 
-  refundQueueStatus.textContent = `${requests.length} request${requests.length === 1 ? '' : 's'} awaiting review.`;
+  const totalRequests = requests.reduce((total, request) => total + Number(request.request_count || 1), 0);
+  refundQueueStatus.textContent = `${requests.length} order${requests.length === 1 ? '' : 's'} awaiting review (${totalRequests} request${totalRequests === 1 ? '' : 's'}).`;
   for (const request of requests) {
     const card = document.createElement('article');
     card.className = 'refund-card';
 
     const title = document.createElement('h4');
-    title.textContent = `Refund request · ${request.order_id}`;
+    title.textContent = `Refund request | ${request.order_id}`;
     const details = document.createElement('p');
     const requestedAt = request.created_at ? new Date(request.created_at).toLocaleString() : 'Unknown';
-    details.textContent = `Order status: ${request.order_status || 'Unknown'} · Amount: $${Number(request.amount).toFixed(2)} · Requested: ${requestedAt}`;
+    details.textContent = `Order status: ${request.order_status || 'Unknown'} | Amount: $${Number(request.amount).toFixed(2)} | Requested: ${requestedAt}`;
     const caseId = document.createElement('small');
-    caseId.textContent = `Case ${request.thread_id}`;
+    const groupedCount = Number(request.request_count || 1);
+    caseId.textContent = groupedCount > 1
+      ? `${groupedCount} requests grouped | Case ${request.thread_id}`
+      : `Case ${request.thread_id}`;
 
     const actions = document.createElement('div');
     actions.className = 'refund-actions';
@@ -168,6 +186,13 @@ function renderRefundQueue(requests) {
     rejectButton.addEventListener('click', () => reviewRefund(request, false));
     actions.append(approveButton, rejectButton);
     card.append(title, details, caseId, actions);
+    card.title = 'Select this request to load its execution trace';
+    card.addEventListener('click', (event) => {
+      if (!event.target.closest('button')) {
+        showReviewerView('trace');
+        loadEvents(request.thread_id);
+      }
+    });
     refundQueue.append(card);
   }
   updateControls();
@@ -196,11 +221,11 @@ async function reviewRefund(request, approved) {
   updateControls();
   try {
     const result = await post('/api/approve', {
-      thread_id: request.thread_id,
+      request_id: request.id,
       approved,
     }, true);
     reviewerNotice.textContent = result.answer || 'Refund request decision saved.';
-    if (thread === request.thread_id && pending) {
+    if ((result.resolved_threads || []).includes(thread) && pending) {
       pending = false;
       pendingApproval = null;
       bubble(result.answer || 'The refund request was resolved.', 'ai');
@@ -221,6 +246,7 @@ function render(result) {
   pendingApproval = pending ? result.approval : null;
   bubble(result.answer, 'ai');
   saveSession();
+  updateControls();
 }
 
 async function run(request) {
@@ -269,6 +295,7 @@ reviewerForm.addEventListener('submit', async (e) => {
     const response = await fetch('/api/orders', { headers: reviewerHeaders() });
     if (!response.ok) throw new Error('Reviewer key was rejected.');
     setReviewerStatus(true, 'Reviewer access connected for this page session.');
+    showReviewerView('requests');
     reviewerConsole.classList.remove('hidden');
     await Promise.all([loadRefundQueue(), loadEvents()]);
   } catch (err) {
@@ -279,6 +306,19 @@ reviewerForm.addEventListener('submit', async (e) => {
 
 refreshRefunds.addEventListener('click', loadRefundQueue);
 reviewerDisconnect.addEventListener('click', () => disconnectReviewer());
+requestsTab.addEventListener('click', () => showReviewerView('requests'));
+traceTab.addEventListener('click', () => showReviewerView('trace'));
+for (const tab of [requestsTab, traceTab]) {
+  tab.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? requestsTab
+      : event.key === 'End' ? traceTab
+        : tab === requestsTab ? traceTab : requestsTab;
+    showReviewerView(next === requestsTab ? 'requests' : 'trace');
+    next.focus();
+  });
+}
 
 newCase.onclick = () => {
   thread = null;

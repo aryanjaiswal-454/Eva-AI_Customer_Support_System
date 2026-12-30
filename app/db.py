@@ -92,11 +92,17 @@ def facts(thread_id):
 
 def record_refund_request(thread_id, order_id, amount):
     with connect() as c:
-        existing=c.execute("SELECT id FROM refund_requests WHERE thread_id=%s AND order_id=%s AND decision='pending'",(thread_id,order_id)).fetchone()
-        if existing: return str(existing['id'])
+        # Serialize pending-request creation by order so separate chat threads
+        # cannot create duplicate reviewer work for the same order.
+        order = c.execute('SELECT id FROM orders WHERE id=%s FOR UPDATE', (order_id,)).fetchone()
+        if not order: raise ValueError('Order not found')
+        existing=c.execute("SELECT id FROM refund_requests WHERE thread_id=%s AND order_id=%s AND decision='pending' ORDER BY created_at LIMIT 1",(thread_id,order_id)).fetchone()
+        if existing: return {'id': str(existing['id']), 'thread_id': thread_id}
+        existing=c.execute("SELECT id,thread_id FROM refund_requests WHERE order_id=%s AND decision='pending' ORDER BY created_at LIMIT 1",(order_id,)).fetchone()
+        if existing: return {'id': str(existing['id']), 'thread_id': existing['thread_id']}
         rid=uuid.uuid4()
         c.execute('INSERT INTO refund_requests(id,thread_id,order_id,decision,amount) VALUES(%s,%s,%s,%s,%s)',(rid,thread_id,order_id,'pending',amount))
-        return str(rid)
+        return {'id': str(rid), 'thread_id': thread_id}
 
 
 def decide_refund_request(request_id, approved):
@@ -120,7 +126,35 @@ def decide_refund_request(request_id, approved):
 def get_pending_refund_requests():
     with connect() as c:
         return list(c.execute(
-            "SELECT r.id,r.thread_id,r.order_id,r.amount,r.created_at,o.status AS order_status "
+            "SELECT id,thread_id,order_id,amount,created_at,order_status,request_count "
+            "FROM (SELECT r.id,r.thread_id,r.order_id,r.amount,r.created_at,"
+            "o.status AS order_status,ROW_NUMBER() OVER (PARTITION BY r.order_id ORDER BY r.created_at,r.id) AS row_num,"
+            "COUNT(*) OVER (PARTITION BY r.order_id) AS request_count "
             "FROM refund_requests r LEFT JOIN orders o ON o.id=r.order_id "
-            "WHERE r.decision='pending' ORDER BY r.created_at ASC"
+            "WHERE r.decision='pending') grouped "
+            "WHERE row_num=1 ORDER BY created_at ASC,id ASC"
         ).fetchall())
+
+
+def get_pending_refund_requests_for_order(order_id):
+    with connect() as c:
+        return list(c.execute(
+            "SELECT id,thread_id,order_id FROM refund_requests "
+            "WHERE order_id=%s AND decision='pending' ORDER BY created_at ASC,id ASC",
+            (order_id,),
+        ).fetchall())
+
+def get_refund_request(request_id=None, thread_id=None):
+    with connect() as c:
+        if request_id:
+            return c.execute(
+                'SELECT id,thread_id,order_id,decision FROM refund_requests WHERE id=%s',
+                (request_id,),
+            ).fetchone()
+        if thread_id:
+            return c.execute(
+                "SELECT id,thread_id,order_id,decision FROM refund_requests "
+                "WHERE thread_id=%s AND decision='pending' ORDER BY created_at LIMIT 1",
+                (thread_id,),
+            ).fetchone()
+        return None

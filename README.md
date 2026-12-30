@@ -12,8 +12,9 @@ A small, stateful customer support agentic workflow built with FastAPI and LangG
 - Pinecone stores policy vectors and per-conversation semantic memories in separate namespaces.
 - Deterministic checks and NeMo Guardrails block selected unsafe input.
 - HTTP Basic authentication protects reviewer endpoints using `ADMIN_API_KEY`.
-- The pending refund queue and review controls remain hidden until reviewer access is verified.
-- A browser chat interface displays responses and refund review controls.
+- The pending refund queue and review controls remain hidden until reviewer access is verified. Pending submissions for one order are grouped into one queue card, and a decision resolves all pending cases for that order.
+- A new case cannot add another pending refund submission for an order that is already awaiting review.
+- The reviewer console uses separate Refund requests and Agent trace tabs, each with the full panel width and its own scroll area. Refund decision buttons stay compact.
 - Docker and GitHub Actions configuration support an AWS ECR and self-hosted EC2 deployment path.
 
 ## Architecture
@@ -100,7 +101,7 @@ The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env`
 | `GET /` | Serve the chat interface | Public |
 | `POST /api/chat` | Start or continue a conversation | Public |
 | `POST /api/approve` | Resume a pending refund decision | Reviewer Basic Auth |
-| `GET /api/refund-requests` | List pending refund requests across cases | Reviewer Basic Auth |
+| `GET /api/refund-requests` | List pending refund requests grouped by order | Reviewer Basic Auth |
 | `GET /api/events/{thread_id}` | Read the agent event trace | Reviewer Basic Auth |
 | `GET /api/orders` | Inspect sample orders | Reviewer Basic Auth |
 | `GET /api/refund-requests/{thread_id}` | Inspect refund review records | Reviewer Basic Auth |
@@ -109,7 +110,7 @@ The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env`
 | `GET /api/knowledge` | List policy document identifiers and titles | Public |
 | `GET /api/health` | Basic application readiness indicator | Public |
 
-Reviewer authentication uses HTTP Basic username `reviewer` and password from `ADMIN_API_KEY`. The page has a reviewer access key field; after connecting, it reveals the pending refund queue and trace panel. The key stays in page memory for authenticated queue, event, and approval requests and is cleared when the page reloads. Customers receive a pending-review confirmation without seeing approve/reject controls. Keep this shared secret in the local environment or deployment secret store, and use TLS outside localhost.
+Reviewer authentication uses HTTP Basic username `reviewer` and password from `ADMIN_API_KEY`. The page has a reviewer access key field; after connecting, it reveals the pending refund queue and trace panel. The key stays in page memory for authenticated queue, event, and approval requests and is cleared when the page reloads. Customers receive a pending-review confirmation without seeing approve/reject controls. Repeated pending requests for the same order are grouped, and one reviewer decision resolves the grouped submissions. Keep this shared secret in the local environment or deployment secret store, and use TLS outside localhost.
 
 Chat request example:
 

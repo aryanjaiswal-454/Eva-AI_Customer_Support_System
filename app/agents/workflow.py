@@ -173,7 +173,10 @@ def _approval_agent_body(s, trace_state):
     order = s['order']
     if order['refunded']: return {'decision': 'already_refunded'}
     if order['delivered']: return {'decision': 'needs_return_review'}
-    request_id = record_refund_request(s['thread_id'],s['order_id'],order['amount'])
+    request = record_refund_request(s['thread_id'],s['order_id'],order['amount'])
+    if request['thread_id'] != s['thread_id']:
+        return {'decision': 'already_pending'}
+    request_id = request['id']
     trace_state['request_id'] = request_id
     decision = interrupt({'type': 'refund_approval', 'request_id': request_id, 'order_id': s['order_id'],
         'amount': order['amount'], 'reason': 'A human reviewer must approve this refund request.'})
@@ -270,6 +273,7 @@ def answer_agent(s):
         else:
             answer = {'approved': 'The human reviewer approved the refund request. The order record was updated; no payment gateway transfer was executed.',
                       'rejected': 'The human reviewer rejected this refund request.',
+                      'already_pending': 'A refund request for this order is already awaiting review. No duplicate request was created.',
                       'needs_return_review': 'This delivered order needs a separate return investigation before a refund can be considered.',
                       'already_refunded': 'This order has already been marked as refunded.'}.get(s.get('decision'), 'Awaiting human review.')
     elif not s.get('order_id'): answer = 'Please provide your order ID.'

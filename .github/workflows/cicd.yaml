@@ -30,7 +30,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Check Python Syntax
         run: python -m compileall -q app tests project_structure.py
@@ -38,7 +38,7 @@ jobs:
       - name: Run Tests
         run: |
           pip install uv
-          uv run --frozen --python 3.12 --with pytest python -m pytest
+          uv run --frozen python -m pytest
 
   build-and-push-ecr-image:
     name: Continuous Delivery

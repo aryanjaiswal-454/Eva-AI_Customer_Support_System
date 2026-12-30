@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 from app.agents.workflow import build
 from app.constants import REFUSAL, SUPPORT_MEMORY_KEYS
 from app.config import settings
-from app.db import init, close_pool, connect, message, event, policies, history, save_fact, facts
+from app.db import (init, close_pool, connect, message, event, policies, history, save_fact, facts,
+                    get_pending_refund_requests)
 from app.services.facts import extract_facts
 from app.services.guardrails import validate
 from app.services.memory import seed_policies, upsert_fact
@@ -86,8 +87,14 @@ class ApprovalRequest(BaseModel):
 def view(thread_id):
     state = workflow.get_state({'configurable': {'thread_id': thread_id}})
     if state.interrupts:
-        return {'thread_id': thread_id, 'status': 'approval_required',
-                'approval': state.interrupts[0].value}
+        approval = state.interrupts[0].value
+        return {
+            'thread_id': thread_id,
+            'status': 'approval_required',
+            'approval': approval,
+            'answer': (f"Your refund request for {approval['order_id']} has been submitted. "
+                       'A reviewer will review it; it has not been approved yet.'),
+        }
     return {'thread_id': thread_id, 'status': 'completed',
             'answer': state.values.get('answer', 'No response available.')}
 
@@ -119,7 +126,7 @@ def chat(req: ChatRequest):
         workflow.invoke({'question': req.question, 'thread_id': thread},
                         config={'configurable': {'thread_id': thread}})
         result = view(thread)
-        if result['status'] == 'completed':
+        if result['status'] in ('completed', 'approval_required'):
             message(thread, 'assistant', result['answer'])
         return result
     except Exception as e:
@@ -194,3 +201,11 @@ def refund_requests(thread_id: str):
     return [{'id': str(r['id']), 'order_id': r['order_id'], 'decision': r['decision'],
              'amount': float(r['amount']), 'created_at': r['created_at'].isoformat(),
              'decided_at': r['decided_at'].isoformat() if r['decided_at'] else None} for r in rows]
+
+
+@app.get('/api/refund-requests', dependencies=reviewer_only)
+def pending_refund_queue():
+    rows = get_pending_refund_requests()
+    return [{'id': str(r['id']), 'thread_id': r['thread_id'], 'order_id': r['order_id'],
+             'order_status': r['order_status'], 'amount': float(r['amount']),
+             'created_at': r['created_at'].isoformat()} for r in rows]

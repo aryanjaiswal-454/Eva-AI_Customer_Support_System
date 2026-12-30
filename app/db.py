@@ -115,3 +115,12 @@ def decide_refund_request(request_id, approved):
         else: outcome='rejected'
         c.execute('UPDATE refund_requests SET decision=%s,decided_at=now() WHERE id=%s',(outcome,request_id))
         return outcome
+
+
+def get_pending_refund_requests():
+    with connect() as c:
+        return list(c.execute(
+            "SELECT r.id,r.thread_id,r.order_id,r.amount,r.created_at,o.status AS order_status "
+            "FROM refund_requests r LEFT JOIN orders o ON o.id=r.order_id "
+            "WHERE r.decision='pending' ORDER BY r.created_at ASC"
+        ).fetchall())

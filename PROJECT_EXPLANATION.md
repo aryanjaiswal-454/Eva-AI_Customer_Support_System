@@ -55,11 +55,11 @@ LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the rev
 
 ### Frontend
 
-- `app/templates/index.html` defines the chat, approval controls, and event-trace panel.
-- `app/static/app.js` posts chat and approval requests, displays messages, renders pending approval details, and polls the event endpoint after a request.
+- `app/templates/index.html` defines the customer chat, reviewer sign-in, and reviewer-only queue and trace sections.
+- `app/static/app.js` displays customer refund-request confirmations, reveals the reviewer console only after key verification, and submits queue decisions to the approval API.
 - `app/static/style.css` styles the responsive interface and supports the browser color preference.
 
-The browser includes a reviewer access key field. Once connected, it sends HTTP Basic credentials with event and approval calls and keeps the key in page memory until reload. The reviewer credential is shared rather than tied to individual staff identities.
+The browser includes a reviewer access key field. Once connected, it reveals the pending refund queue and trace panel, sends HTTP Basic credentials with queue, event, and approval calls, and keeps the key in page memory until reload. The reviewer credential is shared rather than tied to individual staff identities.
 
 ## Data and persistence
 
@@ -93,7 +93,7 @@ Extracted facts are written to PostgreSQL and Pinecone before the workflow begin
 
 ### Refund request
 
-The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, which includes the request ID, order ID, amount, and reason. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, then calls `/api/approve`. An approved request updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
+The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, a customer-facing message that the request is pending, and an `approval` payload describing that request. Customers do not see approval controls. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, views pending requests from `GET /api/refund-requests`, and resolves a case through `/api/approve`. An approved request updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
 
 ## Evaluation
 
@@ -108,6 +108,7 @@ One live run passed all 14 routing cases, all 3 injection blocks, and all 4 grou
 | `GET /` | Returns the web interface |
 | `POST /api/chat` | Validates, persists, and routes a customer message |
 | `POST /api/approve` | Resumes a paused graph with an approval/rejection; reviewer auth required |
+| `GET /api/refund-requests` | Lists pending refund requests across cases; reviewer auth required |
 | `GET /api/events/{thread_id}` | Reads workflow events; reviewer auth required |
 | `GET /api/orders` | Lists synthetic orders; reviewer auth required |
 | `GET /api/refund-requests/{thread_id}` | Lists refund requests; reviewer auth required |

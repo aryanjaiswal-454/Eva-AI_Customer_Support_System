@@ -154,17 +154,8 @@ input:focus-visible, button:focus-visible { outline: 3px solid #a3a3a3; outline-
 }
 
 .link:hover { border: 0; background: transparent; color: var(--text); text-decoration: underline; }
+.pending-chat-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 
-.approval {
-  margin-top: 12px;
-  padding: 15px 16px;
-  border: 1px solid var(--warn-line);
-  border-radius: 10px;
-  background: var(--warn-bg);
-}
-
-.approval p { margin: 6px 0 12px; }
-.approval .approval-access-note { margin: 0 0 12px; color: #444; font-size: 13px; font-weight: 600; }
 .hidden { display: none; }
 
 .events {
@@ -180,6 +171,44 @@ input:focus-visible, button:focus-visible { outline: 3px solid #a3a3a3; outline-
 .reviewer-login input { padding: 10px; }
 .reviewer-login button { padding: 9px 12px; }
 .reviewer-status { display: flex; align-items: center; gap: 8px; margin: 5px 0 12px; color: var(--muted); font-size: 12px; }
+
+.reviewer-console {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+
+.reviewer-console-heading, .reviewer-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reviewer-console-heading h2, .reviewer-section-heading h3 { margin: 0; }
+.reviewer-console-heading .secondary, .reviewer-section-heading .secondary { margin: 0; padding: 7px 11px; }
+.reviewer-section { margin-top: 18px; }
+.reviewer-section h3 { font-size: 14px; }
+.reviewer-notice { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.reviewer-notice:empty { display: none; }
+.queue-status { margin: 10px 0; color: var(--muted); font-size: 13px; }
+.refund-queue { display: grid; gap: 9px; }
+
+.refund-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.refund-card h4 { margin: 0 0 5px; font-size: 14px; }
+.refund-card p { margin: 0 0 5px; color: var(--muted); font-size: 12px; }
+.refund-card small { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.refund-actions { display: flex; gap: 8px; margin-top: 10px; }
+.refund-actions button { padding: 8px 12px; font-size: 13px; }
+.refund-actions .secondary { margin: 0; }
+.trace-section { padding-top: 16px; border-top: 1px solid var(--line); }
+.trace-section h3 { margin: 0 0 10px; }
 
 .status-led {
   flex: 0 0 10px;

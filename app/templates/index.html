@@ -21,21 +21,15 @@
         <div id="chat" class="chat" aria-live="polite">
           <div class="bubble ai">Welcome! Try: “Where is ORD-1002?” or “Refund ORD-1002”.</div>
         </div>
-        <div id="approval" class="approval hidden">
-          <strong>Human review required</strong>
-          <p id="approvalText"></p>
-          <p id="approval-access-note" class="approval-access-note hidden" role="alert"></p>
-          <button id="yes">Approve refund</button>
-          <button id="no" class="secondary">Reject</button>
-        </div>
         <form id="form">
           <input id="question" aria-label="Your question" placeholder="Ask about ORD-1002..." maxlength="2000" required>
           <button id="send">Send</button>
         </form>
+        <p id="pending-chat-note" class="pending-chat-note hidden" role="status"></p>
         <button id="new" class="link">Start new case</button>
       </section>
       <aside class="panel">
-        <h2>Agent execution trace</h2>
+        <h2>Reviewer access</h2>
         <form id="reviewer-login" class="reviewer-login">
           <label for="reviewer-key">Reviewer access key</label>
           <input id="reviewer-key" type="password" autocomplete="current-password" placeholder="Enter ADMIN_API_KEY">
@@ -45,8 +39,26 @@
           <span id="reviewer-led" class="status-led" data-state="disconnected" aria-label="Disconnected"></span>
           <span id="reviewer-status-text">Reviewer access is not connected.</span>
         </p>
-        <div id="events" class="events">Agent events will appear here.</div>
-        <div class="hint">10 example orders are seeded from data/orders.json. Policy documents are seeded from data/policies.json. Visit /api/knowledge and /api/orders to inspect demo records. Refunds modify demo data only.</div>
+        <section id="reviewer-console" class="reviewer-console hidden" aria-label="Reviewer console">
+          <div class="reviewer-console-heading">
+            <h2>Reviewer console</h2>
+            <button id="reviewer-disconnect" class="secondary" type="button">Disconnect</button>
+          </div>
+          <p id="reviewer-notice" class="reviewer-notice" role="status"></p>
+          <section class="reviewer-section" aria-labelledby="refund-queue-heading">
+            <div class="reviewer-section-heading">
+              <h3 id="refund-queue-heading">Pending refund requests</h3>
+              <button id="refresh-refunds" class="secondary" type="button">Refresh</button>
+            </div>
+            <p id="refund-queue-status" class="queue-status" role="status">Loading requests...</p>
+            <div id="refund-queue" class="refund-queue"></div>
+          </section>
+          <section class="reviewer-section trace-section" aria-labelledby="trace-heading">
+            <h3 id="trace-heading">Agent execution trace</h3>
+            <div id="events" class="events">Select a case to load its trace.</div>
+          </section>
+          <div class="hint">100 example orders are seeded from data/orders.json. Policy documents are seeded from data/policies.json. Refund approvals update demo data only; no payment is sent.</div>
+        </section>
       </aside>
     </main>
   </div>

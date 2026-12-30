@@ -1,6 +1,6 @@
 # Eva AI Customer Support
 
-A small, stateful customer support agentic workflow built with FastAPI and LangGraph. An LLM supervisor selects one support action from a fixed tool list; LangGraph then follows a fixed route through deterministic lookup and approval nodes. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Refund requests pause for a reviewer before the sample order record is updated.
+A small, stateful customer support agentic workflow built with FastAPI and LangGraph. An LLM supervisor selects one support action from a fixed tool list; LangGraph then follows a fixed route through deterministic lookup and approval nodes. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Customers see confirmation that a refund request is pending; reviewers use an authenticated queue to approve or reject it.
 
 > **Demo scope:** the included orders and policies are synthetic. Approving a refund only changes a PostgreSQL row; this project does not connect to a payment processor. Production use requires customer authentication, authorization, and operational hardening.
 
@@ -12,6 +12,7 @@ A small, stateful customer support agentic workflow built with FastAPI and LangG
 - Pinecone stores policy vectors and per-conversation semantic memories in separate namespaces.
 - Deterministic checks and NeMo Guardrails block selected unsafe input.
 - HTTP Basic authentication protects reviewer endpoints using `ADMIN_API_KEY`.
+- The pending refund queue and review controls remain hidden until reviewer access is verified.
 - A browser chat interface displays responses and refund review controls.
 - Docker and GitHub Actions configuration support an AWS ECR and self-hosted EC2 deployment path.
 
@@ -99,6 +100,7 @@ The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env`
 | `GET /` | Serve the chat interface | Public |
 | `POST /api/chat` | Start or continue a conversation | Public |
 | `POST /api/approve` | Resume a pending refund decision | Reviewer Basic Auth |
+| `GET /api/refund-requests` | List pending refund requests across cases | Reviewer Basic Auth |
 | `GET /api/events/{thread_id}` | Read the agent event trace | Reviewer Basic Auth |
 | `GET /api/orders` | Inspect sample orders | Reviewer Basic Auth |
 | `GET /api/refund-requests/{thread_id}` | Inspect refund review records | Reviewer Basic Auth |
@@ -107,7 +109,7 @@ The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env`
 | `GET /api/knowledge` | List policy document identifiers and titles | Public |
 | `GET /api/health` | Basic application readiness indicator | Public |
 
-Reviewer authentication uses HTTP Basic username `reviewer` and password from `ADMIN_API_KEY`. The page has a reviewer access key field; after connecting, the key stays in page memory for authenticated event and approval requests and is cleared when the page reloads. Keep this shared secret in the local environment or deployment secret store, and use TLS outside localhost.
+Reviewer authentication uses HTTP Basic username `reviewer` and password from `ADMIN_API_KEY`. The page has a reviewer access key field; after connecting, it reveals the pending refund queue and trace panel. The key stays in page memory for authenticated queue, event, and approval requests and is cleared when the page reloads. Customers receive a pending-review confirmation without seeing approve/reject controls. Keep this shared secret in the local environment or deployment secret store, and use TLS outside localhost.
 
 Chat request example:
 
@@ -118,7 +120,7 @@ Chat request example:
 }
 ```
 
-The response includes a generated `thread_id`, a `status`, and either `answer` or an `approval` payload. Send the returned `thread_id` on subsequent messages in the same case.
+The response includes a generated `thread_id`, a `status`, and an `answer`. For a refund awaiting review, it also includes an `approval` payload used by the reviewer queue. Send the returned `thread_id` on subsequent messages in the same case.
 
 ## Checks
 

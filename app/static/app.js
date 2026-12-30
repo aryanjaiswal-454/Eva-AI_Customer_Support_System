@@ -1,13 +1,17 @@
 const $ = (selector) => document.querySelector(selector);
-const chat = $('#chat'), events = $('#events'), approval = $('#approval');
-const approvalAccessNote = $('#approval-access-note');
-const input = $('#question'), send = $('#send'), yes = $('#yes'), no = $('#no'), newCase = $('#new');
+const chat = $('#chat'), events = $('#events');
+const input = $('#question'), send = $('#send'), newCase = $('#new');
+const pendingChatNote = $('#pending-chat-note');
 const reviewerForm = $('#reviewer-login'), reviewerInput = $('#reviewer-key');
+const reviewerConsole = $('#reviewer-console'), reviewerNotice = $('#reviewer-notice');
 const reviewerLed = $('#reviewer-led'), reviewerStatusText = $('#reviewer-status-text');
+const refundQueue = $('#refund-queue'), refundQueueStatus = $('#refund-queue-status');
+const refreshRefunds = $('#refresh-refunds'), reviewerDisconnect = $('#reviewer-disconnect');
 
 let thread = null;
 let busy = false;
-let pending = false; // waiting for a reviewer decision
+let reviewerBusy = false;
+let pending = false;
 let pendingApproval = null;
 let reviewerKey = '';
 const SESSION_KEY = 'eva-support-session';
@@ -29,15 +33,11 @@ function restoreSession() {
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
     if (!saved || !Array.isArray(saved.messages)) return;
     thread = typeof saved.thread === 'string' ? saved.thread : null;
+    pendingApproval = saved.pendingApproval && typeof saved.pendingApproval === 'object'
+      ? saved.pendingApproval : null;
+    pending = Boolean(pendingApproval);
     chat.replaceChildren();
     saved.messages.forEach((message) => bubble(message.text, message.role, false));
-    if (saved.pendingApproval && typeof saved.pendingApproval === 'object') {
-      pendingApproval = saved.pendingApproval;
-      pending = true;
-      $('#approvalText').textContent =
-        `Order ${pendingApproval.order_id} · $${Number(pendingApproval.amount).toFixed(2)} · ${pendingApproval.reason}`;
-      approval.classList.remove('hidden');
-    }
   } catch (err) {
     console.warn('Could not restore the chat session', err);
     sessionStorage.removeItem(SESSION_KEY);
@@ -52,8 +52,14 @@ function setReviewerStatus(connected, text) {
 
 function updateControls() {
   input.disabled = send.disabled = busy || pending;
-  yes.disabled = no.disabled = busy;
   newCase.disabled = busy;
+  pendingChatNote.textContent = pending
+    ? 'Refund request sent for review. Start a new case to keep chatting.' : '';
+  pendingChatNote.classList.toggle('hidden', !pending);
+  refreshRefunds.disabled = reviewerBusy;
+  refundQueue.querySelectorAll('button').forEach((button) => {
+    button.disabled = reviewerBusy;
+  });
 }
 
 function bubble(text, cls, persist = true) {
@@ -71,6 +77,16 @@ function reviewerHeaders() {
   return reviewerKey ? { Authorization: 'Basic ' + btoa('reviewer:' + reviewerKey) } : {};
 }
 
+function disconnectReviewer(text = 'Reviewer access is not connected.') {
+  reviewerKey = '';
+  reviewerConsole.classList.add('hidden');
+  reviewerNotice.textContent = '';
+  refundQueue.replaceChildren();
+  refundQueueStatus.textContent = 'Connect reviewer access to load pending requests.';
+  setReviewerStatus(false, text);
+  updateControls();
+}
+
 async function post(url, data, reviewer = false) {
   const res = await fetch(url, {
     method: 'POST',
@@ -80,35 +96,29 @@ async function post(url, data, reviewer = false) {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (reviewer && res.status === 401) {
-      reviewerKey = '';
-      setReviewerStatus(false, 'Reviewer key was rejected. Enter it again.');
-      updateControls();
+      disconnectReviewer('Reviewer key was rejected. Enter it again.');
     }
     throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed');
   }
   return body;
 }
 
-async function refresh() {
-  const current = thread;
-  if (!current) return;
-  if (!reviewerKey) {
-    events.textContent = 'Connect reviewer access to load the agent trace.';
+async function loadEvents(threadId = thread) {
+  if (!reviewerKey) return;
+  if (!threadId) {
+    events.textContent = 'Start a customer case to view its agent trace.';
     return;
   }
   try {
-    const res = await fetch('/api/events/' + encodeURIComponent(current), {
+    const res = await fetch('/api/events/' + encodeURIComponent(threadId), {
       headers: reviewerHeaders(),
     });
-    if (res.status === 401 && reviewerKey) {
-      reviewerKey = '';
-      setReviewerStatus(false, 'Reviewer key was rejected. Enter it again.');
-      updateControls();
+    if (res.status === 401) {
+      disconnectReviewer('Reviewer key was rejected. Enter it again.');
       return;
     }
     if (!res.ok) return;
     const rows = await res.json();
-    if (current !== thread) return; // a new case was started meanwhile
     events.replaceChildren(...rows.map((row) => {
       const div = document.createElement('div');
       div.className = 'event';
@@ -125,25 +135,94 @@ async function refresh() {
   }
 }
 
+function renderRefundQueue(requests) {
+  refundQueue.replaceChildren();
+  if (!requests.length) {
+    refundQueueStatus.textContent = 'No refund requests are awaiting review.';
+    return;
+  }
+
+  refundQueueStatus.textContent = `${requests.length} request${requests.length === 1 ? '' : 's'} awaiting review.`;
+  for (const request of requests) {
+    const card = document.createElement('article');
+    card.className = 'refund-card';
+
+    const title = document.createElement('h4');
+    title.textContent = `Refund request · ${request.order_id}`;
+    const details = document.createElement('p');
+    const requestedAt = request.created_at ? new Date(request.created_at).toLocaleString() : 'Unknown';
+    details.textContent = `Order status: ${request.order_status || 'Unknown'} · Amount: $${Number(request.amount).toFixed(2)} · Requested: ${requestedAt}`;
+    const caseId = document.createElement('small');
+    caseId.textContent = `Case ${request.thread_id}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'refund-actions';
+    const approveButton = document.createElement('button');
+    approveButton.type = 'button';
+    approveButton.textContent = 'Approve';
+    const rejectButton = document.createElement('button');
+    rejectButton.type = 'button';
+    rejectButton.className = 'secondary';
+    rejectButton.textContent = 'Reject';
+    approveButton.addEventListener('click', () => reviewRefund(request, true));
+    rejectButton.addEventListener('click', () => reviewRefund(request, false));
+    actions.append(approveButton, rejectButton);
+    card.append(title, details, caseId, actions);
+    refundQueue.append(card);
+  }
+  updateControls();
+}
+
+async function loadRefundQueue() {
+  if (!reviewerKey) return;
+  refundQueueStatus.textContent = 'Loading pending requests...';
+  try {
+    const res = await fetch('/api/refund-requests', { headers: reviewerHeaders() });
+    if (res.status === 401) {
+      disconnectReviewer('Reviewer key was rejected. Enter it again.');
+      return;
+    }
+    if (!res.ok) throw new Error('Could not load pending refund requests.');
+    renderRefundQueue(await res.json());
+  } catch (err) {
+    refundQueueStatus.textContent = err.message || 'Could not load pending refund requests.';
+  }
+}
+
+async function reviewRefund(request, approved) {
+  if (!reviewerKey || reviewerBusy) return;
+  reviewerBusy = true;
+  reviewerNotice.textContent = '';
+  updateControls();
+  try {
+    const result = await post('/api/approve', {
+      thread_id: request.thread_id,
+      approved,
+    }, true);
+    reviewerNotice.textContent = result.answer || 'Refund request decision saved.';
+    if (thread === request.thread_id && pending) {
+      pending = false;
+      pendingApproval = null;
+      bubble(result.answer || 'The refund request was resolved.', 'ai');
+      saveSession();
+    }
+    await Promise.all([loadRefundQueue(), loadEvents(request.thread_id)]);
+  } catch (err) {
+    reviewerNotice.textContent = err.message || 'Could not resolve the refund request.';
+  } finally {
+    reviewerBusy = false;
+    updateControls();
+  }
+}
+
 function render(result) {
   thread = result.thread_id;
   pending = result.status === 'approval_required';
   pendingApproval = pending ? result.approval : null;
-  approval.classList.toggle('hidden', !pending);
-  if (pending) {
-    approvalAccessNote.textContent = '';
-    approvalAccessNote.classList.add('hidden');
-    const a = result.approval;
-    $('#approvalText').textContent =
-      `Order ${a.order_id} · $${Number(a.amount).toFixed(2)} · ${a.reason}`;
-    bubble('A human reviewer must approve this refund.', 'ai');
-  } else {
-    bubble(result.answer, 'ai');
-  }
+  bubble(result.answer, 'ai');
   saveSession();
 }
 
-// Runs one request at a time and shows a waiting message.
 async function run(request) {
   if (busy) return;
   busy = true;
@@ -160,7 +239,10 @@ async function run(request) {
     busy = false;
     updateControls();
     if (!pending) input.focus();
-    refresh();
+    if (reviewerKey) {
+      loadEvents();
+      loadRefundQueue();
+    }
   }
 }
 
@@ -173,53 +255,38 @@ $('#form').addEventListener('submit', (e) => {
   run(() => post('/api/chat', { question, thread_id: thread }));
 });
 
-const decide = (approved) => {
-  if (!reviewerKey) {
-    approvalAccessNote.textContent =
-      'Reviewer access key required. Enter ADMIN_API_KEY and connect reviewer before approving or rejecting this refund.';
-    approvalAccessNote.classList.remove('hidden');
-    setReviewerStatus(false, 'Enter the reviewer access key to decide this request.');
-    reviewerInput.focus();
-    return;
-  }
-  approvalAccessNote.textContent = '';
-  approvalAccessNote.classList.add('hidden');
-  return run(() => post('/api/approve', { thread_id: thread, approved }, true));
-};
-yes.onclick = () => decide(true);
-no.onclick = () => decide(false);
-
 reviewerForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   reviewerKey = reviewerInput.value;
   reviewerInput.value = '';
+  reviewerConsole.classList.add('hidden');
+  reviewerNotice.textContent = '';
   if (!reviewerKey) {
-    setReviewerStatus(false, 'Enter the reviewer access key to enable approvals and traces.');
-    updateControls();
+    disconnectReviewer('Enter the reviewer access key to open the reviewer console.');
     return;
   }
   try {
     const response = await fetch('/api/orders', { headers: reviewerHeaders() });
     if (!response.ok) throw new Error('Reviewer key was rejected.');
     setReviewerStatus(true, 'Reviewer access connected for this page session.');
-    approvalAccessNote.textContent = '';
-    approvalAccessNote.classList.add('hidden');
+    reviewerConsole.classList.remove('hidden');
+    await Promise.all([loadRefundQueue(), loadEvents()]);
   } catch (err) {
-    reviewerKey = '';
-    setReviewerStatus(false, err.message || 'Could not verify reviewer access.');
+    disconnectReviewer(err.message || 'Could not verify reviewer access.');
   }
   updateControls();
-  await refresh();
 });
+
+refreshRefunds.addEventListener('click', loadRefundQueue);
+reviewerDisconnect.addEventListener('click', () => disconnectReviewer());
 
 newCase.onclick = () => {
   thread = null;
   pending = false;
   pendingApproval = null;
   sessionStorage.removeItem(SESSION_KEY);
-  approval.classList.add('hidden');
   chat.replaceChildren();
-  events.textContent = 'Agent events will appear here.';
+  events.textContent = 'Start a customer case to view its agent trace.';
   bubble('New case started. Enter an order number.', 'ai');
   updateControls();
   input.focus();

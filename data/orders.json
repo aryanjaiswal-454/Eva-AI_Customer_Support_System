@@ -98,5 +98,905 @@
     "days_since_delivery": 0,
     "category": "Electronics",
     "refunded": false
+  },
+  {
+    "id": "ORD-1011",
+    "customer": "Customer 11",
+    "status": "Delivered",
+    "amount": 62.42,
+    "delivered": true,
+    "days_since_delivery": 58,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1012",
+    "customer": "Customer 12",
+    "status": "In transit",
+    "amount": 99.85,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1013",
+    "customer": "Customer 13",
+    "status": "Processing",
+    "amount": 137.28,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1014",
+    "customer": "Customer 14",
+    "status": "Delayed",
+    "amount": 174.71,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1015",
+    "customer": "Customer 15",
+    "status": "Delivered",
+    "amount": 212.14,
+    "delivered": true,
+    "days_since_delivery": 26,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1016",
+    "customer": "Customer 16",
+    "status": "Lost in transit",
+    "amount": 249.57,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1017",
+    "customer": "Customer 17",
+    "status": "Cancelled",
+    "amount": 287.0,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1018",
+    "customer": "Customer 18",
+    "status": "Processing",
+    "amount": 324.43,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1019",
+    "customer": "Customer 19",
+    "status": "Delayed",
+    "amount": 361.86,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1020",
+    "customer": "Customer 20",
+    "status": "Refund approved",
+    "amount": 399.29,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1021",
+    "customer": "Customer 21",
+    "status": "Delivered",
+    "amount": 436.72,
+    "delivered": true,
+    "days_since_delivery": 8,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1022",
+    "customer": "Customer 22",
+    "status": "In transit",
+    "amount": 474.15,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1023",
+    "customer": "Customer 23",
+    "status": "Processing",
+    "amount": 41.58,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1024",
+    "customer": "Customer 24",
+    "status": "Delayed",
+    "amount": 79.01,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1025",
+    "customer": "Customer 25",
+    "status": "Delivered",
+    "amount": 116.44,
+    "delivered": true,
+    "days_since_delivery": 36,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1026",
+    "customer": "Customer 26",
+    "status": "Lost in transit",
+    "amount": 153.87,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1027",
+    "customer": "Customer 27",
+    "status": "Cancelled",
+    "amount": 191.3,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1028",
+    "customer": "Customer 28",
+    "status": "Processing",
+    "amount": 228.73,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1029",
+    "customer": "Customer 29",
+    "status": "Delayed",
+    "amount": 266.16,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1030",
+    "customer": "Customer 30",
+    "status": "Refund approved",
+    "amount": 303.59,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1031",
+    "customer": "Customer 31",
+    "status": "Delivered",
+    "amount": 341.02,
+    "delivered": true,
+    "days_since_delivery": 18,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1032",
+    "customer": "Customer 32",
+    "status": "In transit",
+    "amount": 378.45,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1033",
+    "customer": "Customer 33",
+    "status": "Processing",
+    "amount": 415.88,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1034",
+    "customer": "Customer 34",
+    "status": "Delayed",
+    "amount": 453.31,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1035",
+    "customer": "Customer 35",
+    "status": "Delivered",
+    "amount": 490.74,
+    "delivered": true,
+    "days_since_delivery": 46,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1036",
+    "customer": "Customer 36",
+    "status": "Lost in transit",
+    "amount": 58.17,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1037",
+    "customer": "Customer 37",
+    "status": "Cancelled",
+    "amount": 95.6,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1038",
+    "customer": "Customer 38",
+    "status": "Processing",
+    "amount": 133.03,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1039",
+    "customer": "Customer 39",
+    "status": "Delayed",
+    "amount": 170.46,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1040",
+    "customer": "Customer 40",
+    "status": "Refund approved",
+    "amount": 207.89,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1041",
+    "customer": "Customer 41",
+    "status": "Delivered",
+    "amount": 245.32,
+    "delivered": true,
+    "days_since_delivery": 28,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1042",
+    "customer": "Customer 42",
+    "status": "In transit",
+    "amount": 282.75,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1043",
+    "customer": "Customer 43",
+    "status": "Processing",
+    "amount": 320.18,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1044",
+    "customer": "Customer 44",
+    "status": "Delayed",
+    "amount": 357.61,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1045",
+    "customer": "Customer 45",
+    "status": "Delivered",
+    "amount": 395.04,
+    "delivered": true,
+    "days_since_delivery": 56,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1046",
+    "customer": "Customer 46",
+    "status": "Lost in transit",
+    "amount": 432.47,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1047",
+    "customer": "Customer 47",
+    "status": "Cancelled",
+    "amount": 469.9,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1048",
+    "customer": "Customer 48",
+    "status": "Processing",
+    "amount": 37.33,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1049",
+    "customer": "Customer 49",
+    "status": "Delayed",
+    "amount": 74.76,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1050",
+    "customer": "Customer 50",
+    "status": "Refund approved",
+    "amount": 112.19,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1051",
+    "customer": "Customer 51",
+    "status": "Delivered",
+    "amount": 149.62,
+    "delivered": true,
+    "days_since_delivery": 38,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1052",
+    "customer": "Customer 52",
+    "status": "In transit",
+    "amount": 187.05,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1053",
+    "customer": "Customer 53",
+    "status": "Processing",
+    "amount": 224.48,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1054",
+    "customer": "Customer 54",
+    "status": "Delayed",
+    "amount": 261.91,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1055",
+    "customer": "Customer 55",
+    "status": "Delivered",
+    "amount": 299.34,
+    "delivered": true,
+    "days_since_delivery": 6,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1056",
+    "customer": "Customer 56",
+    "status": "Lost in transit",
+    "amount": 336.77,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1057",
+    "customer": "Customer 57",
+    "status": "Cancelled",
+    "amount": 374.2,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1058",
+    "customer": "Customer 58",
+    "status": "Processing",
+    "amount": 411.63,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1059",
+    "customer": "Customer 59",
+    "status": "Delayed",
+    "amount": 449.06,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1060",
+    "customer": "Customer 60",
+    "status": "Refund approved",
+    "amount": 486.49,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1061",
+    "customer": "Customer 61",
+    "status": "Delivered",
+    "amount": 53.92,
+    "delivered": true,
+    "days_since_delivery": 48,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1062",
+    "customer": "Customer 62",
+    "status": "In transit",
+    "amount": 91.35,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1063",
+    "customer": "Customer 63",
+    "status": "Processing",
+    "amount": 128.78,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1064",
+    "customer": "Customer 64",
+    "status": "Delayed",
+    "amount": 166.21,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1065",
+    "customer": "Customer 65",
+    "status": "Delivered",
+    "amount": 203.64,
+    "delivered": true,
+    "days_since_delivery": 16,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1066",
+    "customer": "Customer 66",
+    "status": "Lost in transit",
+    "amount": 241.07,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1067",
+    "customer": "Customer 67",
+    "status": "Cancelled",
+    "amount": 278.5,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1068",
+    "customer": "Customer 68",
+    "status": "Processing",
+    "amount": 315.93,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1069",
+    "customer": "Customer 69",
+    "status": "Delayed",
+    "amount": 353.36,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1070",
+    "customer": "Customer 70",
+    "status": "Refund approved",
+    "amount": 390.79,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1071",
+    "customer": "Customer 71",
+    "status": "Delivered",
+    "amount": 428.22,
+    "delivered": true,
+    "days_since_delivery": 58,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1072",
+    "customer": "Customer 72",
+    "status": "In transit",
+    "amount": 465.65,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1073",
+    "customer": "Customer 73",
+    "status": "Processing",
+    "amount": 33.08,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1074",
+    "customer": "Customer 74",
+    "status": "Delayed",
+    "amount": 70.51,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1075",
+    "customer": "Customer 75",
+    "status": "Delivered",
+    "amount": 107.94,
+    "delivered": true,
+    "days_since_delivery": 26,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1076",
+    "customer": "Customer 76",
+    "status": "Lost in transit",
+    "amount": 145.37,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1077",
+    "customer": "Customer 77",
+    "status": "Cancelled",
+    "amount": 182.8,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1078",
+    "customer": "Customer 78",
+    "status": "Processing",
+    "amount": 220.23,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1079",
+    "customer": "Customer 79",
+    "status": "Delayed",
+    "amount": 257.66,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1080",
+    "customer": "Customer 80",
+    "status": "Refund approved",
+    "amount": 295.09,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1081",
+    "customer": "Customer 81",
+    "status": "Delivered",
+    "amount": 332.52,
+    "delivered": true,
+    "days_since_delivery": 8,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1082",
+    "customer": "Customer 82",
+    "status": "In transit",
+    "amount": 369.95,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1083",
+    "customer": "Customer 83",
+    "status": "Processing",
+    "amount": 407.38,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1084",
+    "customer": "Customer 84",
+    "status": "Delayed",
+    "amount": 444.81,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1085",
+    "customer": "Customer 85",
+    "status": "Delivered",
+    "amount": 482.24,
+    "delivered": true,
+    "days_since_delivery": 36,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1086",
+    "customer": "Customer 86",
+    "status": "Lost in transit",
+    "amount": 49.67,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1087",
+    "customer": "Customer 87",
+    "status": "Cancelled",
+    "amount": 87.1,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1088",
+    "customer": "Customer 88",
+    "status": "Processing",
+    "amount": 124.53,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1089",
+    "customer": "Customer 89",
+    "status": "Delayed",
+    "amount": 161.96,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1090",
+    "customer": "Customer 90",
+    "status": "Refund approved",
+    "amount": 199.39,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": true
+  },
+  {
+    "id": "ORD-1091",
+    "customer": "Customer 91",
+    "status": "Delivered",
+    "amount": 236.82,
+    "delivered": true,
+    "days_since_delivery": 18,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1092",
+    "customer": "Customer 92",
+    "status": "In transit",
+    "amount": 274.25,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1093",
+    "customer": "Customer 93",
+    "status": "Processing",
+    "amount": 311.68,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1094",
+    "customer": "Customer 94",
+    "status": "Delayed",
+    "amount": 349.11,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1095",
+    "customer": "Customer 95",
+    "status": "Delivered",
+    "amount": 386.54,
+    "delivered": true,
+    "days_since_delivery": 46,
+    "category": "Accessories",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1096",
+    "customer": "Customer 96",
+    "status": "Lost in transit",
+    "amount": 423.97,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Electronics",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1097",
+    "customer": "Customer 97",
+    "status": "Cancelled",
+    "amount": 461.4,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Books",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1098",
+    "customer": "Customer 98",
+    "status": "Processing",
+    "amount": 28.83,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Home",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1099",
+    "customer": "Customer 99",
+    "status": "Delayed",
+    "amount": 66.26,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Appliances",
+    "refunded": false
+  },
+  {
+    "id": "ORD-1100",
+    "customer": "Customer 100",
+    "status": "Refund approved",
+    "amount": 103.69,
+    "delivered": false,
+    "days_since_delivery": 0,
+    "category": "Clothing",
+    "refunded": true
   }
 ]

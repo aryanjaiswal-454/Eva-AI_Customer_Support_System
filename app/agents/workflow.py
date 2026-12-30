@@ -1,6 +1,7 @@
 """Stateful LangGraph routing; no canned generic response for memory questions."""
 import re
 from typing import TypedDict
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -27,9 +28,9 @@ SUPERVISOR_TOOLS = [
     }},
     {'type': 'function', 'function': {
         'name': 'request_refund_review',
-        'description': 'Start the refund review workflow for one specific order. A human must approve it.',
+        'description': 'Start a refund request. Use this for any request to get a refund, even if the order ID is missing; the workflow will ask for the missing ID. A human must approve the request.',
         'parameters': {'type': 'object', 'properties': {'order_id': {'type': 'string'}},
-                       'required': ['order_id']},
+                       'required': []},
     }},
     {'type': 'function', 'function': {
         'name': 'search_company_policy',
@@ -76,10 +77,12 @@ def choose_route(question, known_order_id=''):
     prompt = (
         'You are Eva support request router. Select exactly one listed tool. Do not answer the customer. '
         'Use lookup_order for status, delivery, or tracking questions about one order. Use '
-        'request_refund_review only when the customer wants a refund for a specific order; it starts a '
-        'human approval workflow and never approves or executes payment. Use search_company_policy for '
+        'request_refund_review whenever the customer wants to get or request a refund, including when '
+        'the order ID is missing; the workflow will ask for the ID. It starts human review and never '
+        'approves or executes payment. Use search_company_policy for '
         'general refund eligibility, returns, shipping, cancellation, and other policy questions. Use '
-        'search_support_memory only for support details the customer previously stated in this case. '
+        'search_support_memory only when the customer explicitly asks you to recall support details '
+        'they previously stated in this case, never for a new support request. '
         'Use greet_customer only for a greeting with no support question. Use '
         'unsupported_request for unrelated small talk and unsupported tasks. Do not guess order IDs. '
         f'Previously supplied order ID for this case, if any: {known_order_id or "none"}.'
@@ -87,9 +90,15 @@ def choose_route(question, known_order_id=''):
     model = supervisor_model().bind_tools(SUPERVISOR_TOOLS, tool_choice='any')
     result = model.invoke([SystemMessage(content=prompt), HumanMessage(content=question)])
     calls = getattr(result, 'tool_calls', []) or []
-    if len(calls) != 1:
+    if not calls:
         return 'routing_error', known_order_id
 
+    names = {call.get('name') for call in calls}
+    if len(names) != 1:
+        return 'routing_error', known_order_id
+
+    # Some model responses contain one same-tool call per mentioned order.
+    # The typed-ID check below will ask which order the customer meant.
     call = calls[0]
     name = call.get('name')
     args = call.get('args') or {}
@@ -160,18 +169,41 @@ def after_order(s):
 def after_policy(s):
     return 'approval_agent' if s['intent']=='refund' and s.get('order') else 'answer_agent'
 
-@rius.observe
-def approval_agent(s):
+def _approval_agent_body(s, trace_state):
     order = s['order']
     if order['refunded']: return {'decision': 'already_refunded'}
     if order['delivered']: return {'decision': 'needs_return_review'}
     request_id = record_refund_request(s['thread_id'],s['order_id'],order['amount'])
+    trace_state['request_id'] = request_id
     decision = interrupt({'type': 'refund_approval', 'request_id': request_id, 'order_id': s['order_id'],
         'amount': order['amount'], 'reason': 'A human reviewer must approve this refund request.'})
     approved = isinstance(decision, dict) and decision.get('approved') is True
     outcome = decide_refund_request(request_id, approved)
     event(s['thread_id'], 'approval_decision', {'decision': outcome, 'order_id': s['order_id']})
     return {'decision': outcome}
+
+
+def _observed_approval_agent(s, trace_state):
+    try:
+        return _approval_agent_body(s, trace_state)
+    except GraphInterrupt as exc:
+        # `interrupt()` intentionally raises GraphInterrupt to pause LangGraph.
+        # Return a trace result here so Rius closes this node span as successful;
+        # approval_agent re-raises it after the span ends for LangGraph to handle.
+        trace_state['interrupt'] = exc
+        return {'approval_status': 'pending_review', 'order_id': s['order_id'],
+                'request_id': trace_state.get('request_id')}
+
+
+_observed_approval_agent = rius.observe(name='approval_agent')(_observed_approval_agent)
+
+
+def approval_agent(s):
+    trace_state = {}
+    result = _observed_approval_agent(s, trace_state)
+    if 'interrupt' in trace_state:
+        raise trace_state['interrupt']
+    return result
 
 @rius.observe
 def answer_agent(s):

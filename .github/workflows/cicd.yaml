@@ -33,7 +33,7 @@ jobs:
           python-version: "3.14"
 
       - name: Check Python Syntax
-        run: python -m compileall -q app tests project_structure.py
+        run: python -m compileall -q app evals project_structure.py
 
       - name: Run Tests
         run: |

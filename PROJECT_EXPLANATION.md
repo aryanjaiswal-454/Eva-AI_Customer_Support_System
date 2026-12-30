@@ -51,6 +51,7 @@ LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the rev
 - `app/services/memory.py` creates or validates the configured 1024-dimensional Pinecone serverless index. Bedrock Titan embeddings power policy search and memory writes. Policy vectors use namespace `company-policy`; personal facts use `customer-memory`, with a Pinecone metadata filter on `thread_id`.
 - `app/services/facts.py` extracts a small set of support-related user statements (name, notification preference, and order ID). It also detects support-memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
 - `app/services/guardrails.py` applies local regular-expression checks, then optionally invokes the NeMo input rail. The NeMo result is used as a block decision; generated NeMo replies are not returned as the support answer.
+- `evals/cases.json` contains labeled examples for routing, answer grounding, prompt injection, and refund-review pauses. `evals/run_evals.py` runs live Bedrock cases and emits accuracy and refusal metrics; `evals/test_evaluations.py` checks offline safeguards and the approval pause without using cloud services.
 
 ### Frontend
 
@@ -62,7 +63,7 @@ The browser includes a reviewer access key field. Once connected, it sends HTTP 
 
 ## Data and persistence
 
-`data/orders.json` has ten synthetic orders. At first startup each order is inserted only when its ID is absent. `data/policies.json` has eight synthetic policy documents, also inserted only when absent. PostgreSQL tables are:
+`data/orders.json` has one hundred synthetic orders. At first startup each order is inserted only when its ID is absent. `data/policies.json` has eight synthetic policy documents, also inserted only when absent. PostgreSQL tables are:
 
 | Table | Role |
 |---|---|
@@ -93,6 +94,12 @@ Extracted facts are written to PostgreSQL and Pinecone before the workflow begin
 ### Refund request
 
 The workflow finds the order and retrieves policy text. Undelivered, not-yet-refunded orders enter a human interrupt. The API returns `status: approval_required`, which includes the request ID, order ID, amount, and reason. A reviewer authenticates with Basic username `reviewer` and the `ADMIN_API_KEY` password, then calls `/api/approve`. An approved request updates the sample order's `refunded` and `status` fields. It does not move money. A delivered order is returned as requiring separate return investigation without a payment action.
+
+## Evaluation
+
+`evals/cases.json` labels 14 routing examples, 3 prompt-injection examples, and 4 grounding examples. The live command `uv run --frozen python -m evals.run_evals` calls Bedrock for routing and answer-grounding cases, then prints route accuracy, supported-answer acceptance, and the rate at which unanswerable probes receive a non-refusal. Its prompt-injection check uses Eva's input validation, and its human-review check invokes the approval node in an in-memory LangGraph with database calls stubbed. CI runs the offline checks without Bedrock calls.
+
+One live run passed all 14 routing cases, all 3 injection blocks, and all 4 grounding cases. None of the 3 unanswerable probes escaped as an answer, and the approval pause passed. These are results for this small synthetic set in one run; they do not establish production accuracy or guarantee that Eva never hallucinates.
 
 ## HTTP API
 

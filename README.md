@@ -122,25 +122,35 @@ The response includes a generated `thread_id`, a `status`, and either `answer` o
 
 ## Checks
 
-Run the unit tests with:
+Run the offline evaluation checks with:
 
 ```powershell
-pytest
+uv run python -m pytest
 ```
+
+The labeled set is in `evals/cases.json`. Run the live LLM evaluation with:
+
+```powershell
+uv run python -m evals.run_evals
+```
+
+The live evaluation calls the configured Bedrock chat model for routing and grounded-answer cases, so it needs AWS credentials and model access and may incur model cost. Its JSON report includes routing accuracy by category, supported-answer acceptance, unsupported-claim escape rate on unanswerable probes, prompt-injection block rate, and the human-review pause check. The prompt-injection and approval-pause checks run locally; CI runs only offline checks.
+
+One development run over the current synthetic set scored 14/14 routing cases, 3/3 prompt-injection blocks, and 4/4 grounding cases, with 0 unsupported-answer escapes across 3 unanswerable probes. The approval-pause check passed. This is a small, single-run baseline, not a general accuracy or hallucination guarantee.
 
 GitHub Actions performs a Python syntax compilation check, builds and pushes the container to ECR, then deploys it through a self-hosted runner labeled `eva-ec2`. Update the runner's GitHub label to `eva-ec2` for this deployment job. See [`.github/workflows/cicd.yaml`](.github/workflows/cicd.yaml) and [FIXES.md](FIXES.md) for deployment requirements and known workflow constraints.
 
 ## Repository map
 
 ```text
-app/                 FastAPI app, workflow, integrations, frontend assets
-data/                Synthetic orders and policy source documents
-docs/                Existing architecture diagrams and project notes
-rails/               NeMo Guardrails configuration and input flow
-tests/               Unit tests for fact extraction and memory intent
-Dockerfile           Python 3.14 container image
+app/                    FastAPI app, workflow, integrations, frontend assets
+data/                   Synthetic orders and policy source documents
+docs/                   Existing architecture diagrams and project notes
+evals/                  Labeled cases, live evaluator, and offline checks
+rails/                  NeMo Guardrails configuration and input flow
+Dockerfile              Python 3.14 container image
 PROJECT_EXPLANATION.md  Detailed behavior and data-flow guide
-FIXES.md             Changes made and remaining issues
+FIXES.md                Changes made and remaining issues
 ```
 
 ## License

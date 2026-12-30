@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const chat = $('#chat'), events = $('#events'), approval = $('#approval');
+const approvalAccessNote = $('#approval-access-note');
 const input = $('#question'), send = $('#send'), yes = $('#yes'), no = $('#no'), newCase = $('#new');
 const reviewerForm = $('#reviewer-login'), reviewerInput = $('#reviewer-key');
 const reviewerLed = $('#reviewer-led'), reviewerStatusText = $('#reviewer-status-text');
@@ -51,7 +52,7 @@ function setReviewerStatus(connected, text) {
 
 function updateControls() {
   input.disabled = send.disabled = busy || pending;
-  yes.disabled = no.disabled = busy || !reviewerKey;
+  yes.disabled = no.disabled = busy;
   newCase.disabled = busy;
 }
 
@@ -130,6 +131,8 @@ function render(result) {
   pendingApproval = pending ? result.approval : null;
   approval.classList.toggle('hidden', !pending);
   if (pending) {
+    approvalAccessNote.textContent = '';
+    approvalAccessNote.classList.add('hidden');
     const a = result.approval;
     $('#approvalText').textContent =
       `Order ${a.order_id} · $${Number(a.amount).toFixed(2)} · ${a.reason}`;
@@ -170,7 +173,19 @@ $('#form').addEventListener('submit', (e) => {
   run(() => post('/api/chat', { question, thread_id: thread }));
 });
 
-const decide = (approved) => run(() => post('/api/approve', { thread_id: thread, approved }, true));
+const decide = (approved) => {
+  if (!reviewerKey) {
+    approvalAccessNote.textContent =
+      'Reviewer access key required. Enter ADMIN_API_KEY and connect reviewer before approving or rejecting this refund.';
+    approvalAccessNote.classList.remove('hidden');
+    setReviewerStatus(false, 'Enter the reviewer access key to decide this request.');
+    reviewerInput.focus();
+    return;
+  }
+  approvalAccessNote.textContent = '';
+  approvalAccessNote.classList.add('hidden');
+  return run(() => post('/api/approve', { thread_id: thread, approved }, true));
+};
 yes.onclick = () => decide(true);
 no.onclick = () => decide(false);
 
@@ -187,6 +202,8 @@ reviewerForm.addEventListener('submit', async (e) => {
     const response = await fetch('/api/orders', { headers: reviewerHeaders() });
     if (!response.ok) throw new Error('Reviewer key was rejected.');
     setReviewerStatus(true, 'Reviewer access connected for this page session.');
+    approvalAccessNote.textContent = '';
+    approvalAccessNote.classList.add('hidden');
   } catch (err) {
     reviewerKey = '';
     setReviewerStatus(false, err.message || 'Could not verify reviewer access.');

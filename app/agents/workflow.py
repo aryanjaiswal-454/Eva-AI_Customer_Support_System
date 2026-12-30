@@ -13,6 +13,11 @@ from app.services.llm import respond_grounded
 
 
 ORDER_RE = re.compile(r'\bORD[- ]?(\d{4})\b', re.I)
+GREETING_RE = re.compile(
+    r"\s*(?:(?:hi|hii|hello|hey|good morning|good afternoon|good evening)"
+    r"[.!?, ]*)+\s*",
+    re.IGNORECASE,
+)
 
 
 class State(TypedDict, total=False):
@@ -32,6 +37,7 @@ class State(TypedDict, total=False):
 
 def classify(q):
     q = q.lower()
+    if GREETING_RE.fullmatch(q): return 'greeting'
     if memory_question(q): return 'memory'
     wants = re.search(r'\b(refund|money back|cancel)\b', q)
     if wants and ORDER_RE.search(q) and 'policy' not in q: return 'refund'
@@ -120,6 +126,8 @@ def answer_agent(s):
             q,
             evidence,
         )
+    elif intent == 'greeting':
+        answer = 'Hello. What can I help you with regarding your order or a support request?'
     elif intent == 'general':
         answer = REFUSAL
     elif intent == 'policy':

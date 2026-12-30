@@ -1,6 +1,6 @@
 # Eva AI Customer Support
 
-A small, stateful customer support demonstration built with FastAPI and LangGraph. It routes supported requests to order lookup, policy retrieval, or support memory. Unsupported and casual requests receive a fixed refusal. Refund requests pause for a reviewer before the sample order record is updated.
+A small, stateful customer support demonstration built with FastAPI and LangGraph. It routes supported requests to order lookup, policy retrieval, or support memory. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Refund requests pause for a reviewer before the sample order record is updated.
 
 > **Demo scope:** the included orders and policies are synthetic. Approving a refund only changes a PostgreSQL row; this project does not connect to a payment processor. Production use requires customer authentication, authorization, and operational hardening.
 

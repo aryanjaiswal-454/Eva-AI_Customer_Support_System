@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This repository implements a strict demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Casual and unsupported requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
+This repository implements a strict demonstration customer support service for a fictional online store. A customer can ask about a seeded order, ask a question answered from seeded policies, ask about support details in the conversation, or request a refund. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Requests are routed through a LangGraph state machine. Refund decisions pause for a reviewer and are persisted. This is a workflow demonstration, not a complete commerce platform: records are synthetic, there is no payment provider, and there is no customer identity or order ownership system.
 
 ## High-level structure
 

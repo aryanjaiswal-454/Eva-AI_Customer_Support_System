@@ -1,4 +1,4 @@
-# Project Explanation
+# Eva: An LLM-Powered Agentic Customer Support System
 
 ## Purpose and scope
 
@@ -6,7 +6,7 @@ This repository implements a focused customer-support demo for a fictional onlin
 
 ## How to describe the architecture
 
-Eva is an **agentic workflow with LLM tool-calling routing and human approval**. The Bedrock supervisor makes one bounded tool-selection decision. LangGraph then follows fixed edges through specialized nodes; the supervisor does not inspect each tool result and plan another step. The order and approval nodes use deterministic application code. The policy and memory searches use embeddings for retrieval. General policy and support-memory answers use a generative LLM plus a second LLM call that checks whether the claims are supported by the supplied evidence. The refund-eligibility FAQ returns its matching retrieved policy passage directly. The verifier decides whether to pass a generated answer or return the fixed refusal, but it does not choose another workflow action. These nodes are named `*_agent` in the source, but they are not independent autonomous agents, so “multi-agent system” would overstate the design.
+Eva is an **LLM-powered agentic customer support system** implemented as a bounded workflow with tool-calling routing and human approval. The Bedrock supervisor makes one tool-selection decision. LangGraph follows fixed edges through specialized nodes; the supervisor does not inspect each tool result and plan another step. Order and approval actions use deterministic application code. Policy and memory searches use embeddings, and generated answers are checked against supplied evidence. The source calls some workflow nodes `*_agent`, but they are not independent autonomous agents, so “multi-agent system” would overstate the design.
 
 ## High-level structure
 

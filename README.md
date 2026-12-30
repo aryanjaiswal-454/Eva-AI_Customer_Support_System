@@ -1,6 +1,6 @@
-# Eva AI Customer Support
+# Eva: An LLM-Powered Agentic Customer Support System
 
-A small, stateful customer support agentic workflow built with FastAPI and LangGraph. An LLM supervisor selects one support action from a fixed tool list; LangGraph then follows a fixed route through deterministic lookup and approval nodes. Brief greetings receive a short prompt asking what support is needed; unrelated casual and unsupported requests receive a fixed refusal. Customers see confirmation that a refund request is pending; reviewers use an authenticated queue to approve or reject it.
+Eva is a customer-support system built with FastAPI and LangGraph. Its Bedrock supervisor interprets customer requests and selects one support tool from a fixed list; LangGraph follows defined routes through deterministic lookup and approval logic. Customers receive confirmation when a refund request is pending, and reviewers use an authenticated queue to approve or reject it.
 
 > **Demo scope:** the included orders and policies are synthetic. Approving a refund only changes a PostgreSQL row; this project does not connect to a payment processor. Production use requires customer authentication, authorization, and operational hardening.
 

@@ -1,4 +1,4 @@
-# Fixes and Review Notes
+# Eva: LLM-Powered Agentic Customer Support System - Fixes and Review Notes
 
 This file records concrete changes made during the repository review and issues that still need product or deployment decisions.
 
@@ -32,7 +32,7 @@ This file records concrete changes made during the repository review and issues 
 | Refund follow-up routing | Recognized questions about which order a refund request was made for as conversation-memory questions. | A reference to a prior refund should not open a second human-approval request. |
 | Local setup | Added `.env.example` and updated `project_structure.py` so it no longer creates an empty `.env`. | The setup template should be safe to commit, while the real environment file should remain local. |
 | Project docs | Replaced the placeholder README and added this explanation and fixes record. | The previous README contained no usable setup, architecture, or project overview. |
-| Project branding | Standardized the workflow, app, package, and documentation names on Eva AI Customer Support. | Use the project name consistently. The deployment runner label is now `eva-ec2`. |
+| Project branding | Standardized the documentation description on Eva as an LLM-powered agentic customer support system, while clarifying that its workflow is bounded and not multi-agent. | Describe the actual design accurately. The deployment runner label is `eva-ec2`. |
 
 ## Known issues and boundaries
 

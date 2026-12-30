@@ -171,7 +171,10 @@ def evaluate_approval_pause():
     original_record = workflow.record_refund_request
     original_event = workflow.event
     try:
-        workflow.record_refund_request = lambda thread_id, order_id, amount: 'eval-request-1006'
+        workflow.record_refund_request = lambda thread_id, order_id, amount: {
+            'id': 'eval-request-1006',
+            'thread_id': thread_id,
+        }
         workflow.event = lambda *args, **kwargs: None
         compiled.invoke(node_state, config=config)
         snapshot = compiled.get_state(config)

@@ -41,6 +41,8 @@ def classify(q):
     if GREETING_RE.fullmatch(q): return 'greeting'
     if memory_question(q): return 'memory'
     if ORDER_LIKE_RE.search(q) and not ORDER_RE.search(q): return 'invalid_order'
+    if re.search(r'\b(?:what|which)\s+(?:orders?|items?|purchases?)\b.*\b(?:refund(?:ed)?|funded|eligible|qualif\w*)\b', q):
+        return 'policy'
     wants = re.search(r'\b(refund|money back|cancel)\b', q)
     if wants and ORDER_RE.search(q) and 'policy' not in q: return 'refund'
     if re.search(r'\b(policy|return window|how (many days|long)|shipping (fee|charge)|'

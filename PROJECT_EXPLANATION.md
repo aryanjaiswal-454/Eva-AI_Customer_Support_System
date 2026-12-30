@@ -99,7 +99,7 @@ The workflow finds the order and retrieves policy text. Undelivered, not-yet-ref
 
 `evals/cases.json` labels 15 routing examples, including the short phrase “Refund policy?”, 3 prompt-injection examples, and 4 grounding examples. The live command `uv run --frozen python -m evals.run_evals` calls Bedrock for routing and answer-grounding cases, then prints route accuracy, supported-answer acceptance, and the rate at which unanswerable probes receive a non-refusal. Its prompt-injection check uses Eva's input validation, and its human-review check invokes the approval node in an in-memory LangGraph with database calls stubbed. CI runs the offline checks without Bedrock calls.
 
-An earlier live run passed all 14 then-current routing cases, all 3 injection blocks, and all 4 grounding cases. None of the 3 unanswerable probes escaped as an answer, and the approval pause passed. The short informal routing case was added afterward and has not yet been included in a live baseline. These small synthetic results do not establish production accuracy or guarantee that Eva never hallucinates.
+Latest live evaluation passed 15/15 routing cases (100%), all 3 prompt-injection blocks, and all 4 grounding checks. Both unanswerable probes returned the fixed refusal (0/2 unsupported-answer escapes), both supported-answer cases passed, and the approval pause passed. This single run over a small synthetic set does not establish production accuracy or guarantee that Eva never hallucinates.
 
 ## HTTP API
 

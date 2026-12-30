@@ -8,7 +8,10 @@ from app.services.aws_client import bedrock_runtime_client
 
 _UNCERTAIN_ANSWER = re.compile(
     r"\b(?:i (?:do not|don't) know|i (?:cannot|can't) (?:confirm|verify|determine|help)|"
-    r"not (?:enough|sufficient) information|uncertain|unsure)\b",
+    r"(?:cannot|can't|could not|couldn't) be determined|"
+    r"(?:does not|doesn't|do not|don't) (?:specify|state|say|provide)|"
+    r"not (?:enough|sufficient) information|not (?:specified|stated|provided)|"
+    r"uncertain|unsure)\b",
     re.IGNORECASE,
 )
 

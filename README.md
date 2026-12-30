@@ -42,13 +42,10 @@ The default embedding dimension is 1024. The configured Pinecone index must use 
 
 ## Configure and run locally
 
-1. Create and activate a Python 3.14 virtual environment.
+1. Sync the locked dependencies with `uv`. It reads `.python-version` and creates or uses `.venv` with Python 3.14.
 
    ```powershell
-   py -3.14 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install --upgrade pip
-   pip install -e .
+   uv sync --frozen
    ```
 
 2. Copy `.env.example` to `.env`, fill in your local values, and keep real credentials out of Git.
@@ -79,7 +76,7 @@ The default embedding dimension is 1024. The configured Pinecone index must use 
 3. Start the API and open `http://127.0.0.1:8000`.
 
    ```powershell
-   uvicorn app.main:app --reload
+   uv run uvicorn app.main:app --reload
    ```
 
 At startup, the service creates its PostgreSQL tables, seeds the sample order and policy records if they do not already exist, prepares the Pinecone index, and upserts policy vectors. Existing seeded records are not overwritten by later JSON changes because seeding uses `ON CONFLICT DO NOTHING`.

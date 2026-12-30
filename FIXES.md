@@ -9,9 +9,11 @@ This file records concrete changes made during the repository review and issues 
 | Runtime configuration | Added `ADMIN_API_KEY` to `Settings` and support for both `PINECONE_INDEX` and `PINECONE_INDEX_NAME`. | Reviewer authentication previously accessed a setting that did not exist, and the deployment environment used an index variable name the app did not read. |
 | Conversation access | Protected `GET /api/history/{thread_id}` with reviewer authentication. | Message history contains user content and was publicly readable by thread ID. |
 | Reviewer interface | Added a reviewer access key field and authenticated event/approval requests in the browser. | The page exposed reviewer actions but previously sent no Basic Auth credentials. |
+| Reviewer auth UX | Disabled the HTTP Basic challenge header on unauthenticated API responses. | The browser should show the in-page reviewer key field instead of a native sign-in popup. |
 | GitHub Actions | Changed CI Python from 3.11 to 3.14 and corrected the compile targets to existing `app`, `tests`, and `project_structure.py` paths. | The declared runtime is Python 3.14, and the old workflow referenced missing `worker` and `scripts` directories. |
 | Deployment secrets | Removed unused required values for S3, embedding dimension, Pinecone readiness timeout, and disabled Rius configuration. Made Rius settings optional for deployment validation. | These values were either unused by the application or optional, so requiring them made deployments fail for unrelated reasons. |
 | Container build | Added a Python 3.14 `Dockerfile` and `.dockerignore`. | CI built the repository as a Docker image but no Dockerfile existed. |
+| Python packaging | Declared setuptools as the build backend and limited package discovery to `app*`, including frontend assets as package data. | `pip install -e .` failed because setuptools tried to treat `data` and `rails` as top-level Python packages. |
 | Local setup | Added `.env.example` and updated `project_structure.py` so it no longer creates an empty `.env`. | The setup template should be safe to commit, while the real environment file should remain local. |
 | Project docs | Replaced the placeholder README and added this explanation and fixes record. | The previous README contained no usable setup, architecture, or project overview. |
 | Project branding | Standardized the workflow, app, package, and documentation names on Eva. | Use the project name consistently. The deployment runner label is now `eva-ec2`. |
@@ -30,4 +32,4 @@ This file records concrete changes made during the repository review and issues 
 
 ## Verification status
 
-No test suite or application integration test was run as part of this documentation and fix pass. The cloud-dependent startup path requires the project's PostgreSQL, AWS Bedrock, and Pinecone configuration. The CI workflow now has corrected paths and runtime alignment, but its ECR/EC2 deployment still depends on valid GitHub `production` secrets and a correctly configured self-hosted runner.
+Editable packaging was verified successfully with `.venv\Scripts\python.exe -m pip install -e . --no-deps`; `uv sync --frozen` also completed successfully. No test suite or application integration test was run as part of this pass. The cloud-dependent startup path requires the project's PostgreSQL, AWS Bedrock, and Pinecone configuration. ECR/EC2 deployment still depends on valid GitHub `production` secrets and a self-hosted runner configured with the workflow label.

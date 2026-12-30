@@ -30,17 +30,18 @@ _checkpoint_context = None
 
 # Stops two approvals running at once. Works for a single server process only.
 _approval_lock = threading.Lock()
-_basic_auth = HTTPBasic()
+_basic_auth = HTTPBasic(auto_error=False)
 
 
-def require_reviewer(credentials: HTTPBasicCredentials = Depends(_basic_auth)):
-    """Browser login prompt. Username: reviewer. Password: ADMIN_API_KEY."""
+def require_reviewer(credentials: HTTPBasicCredentials | None = Depends(_basic_auth)):
+    """Require reviewer Basic credentials without triggering a browser login dialog."""
     key = settings.admin_api_key
-    valid = (bool(key)
+    valid = (credentials is not None
+             and bool(key)
              and credentials.username == 'reviewer'
              and secrets.compare_digest(credentials.password.encode(), key.encode()))
     if not valid:
-        raise HTTPException(401, 'Reviewer login required', headers={'WWW-Authenticate': 'Basic'})
+        raise HTTPException(401, 'Reviewer login required')
 
 
 reviewer_only = [Depends(require_reviewer)]

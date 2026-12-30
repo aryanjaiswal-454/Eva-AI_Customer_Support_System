@@ -49,6 +49,10 @@ async function post(url, data, reviewer = false) {
 async function refresh() {
   const current = thread;
   if (!current) return;
+  if (!reviewerKey) {
+    events.textContent = 'Connect reviewer access to load the agent trace.';
+    return;
+  }
   try {
     const res = await fetch('/api/events/' + encodeURIComponent(current), {
       headers: reviewerHeaders(),

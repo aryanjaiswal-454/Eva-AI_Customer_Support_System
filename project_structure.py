@@ -62,7 +62,7 @@ def main():
     print(f"New folders: {created_dirs}")
     print(f"New empty files: {created_files}")
     print(f"Existing files left unchanged: {existing_files}")
-    print("\nNo extra eva_customer_support folder was created.")
+    print("\nNo extra eva_ai_customer_support folder was created.")
     print("Empty placeholders do not contain the original project code.")
 
 

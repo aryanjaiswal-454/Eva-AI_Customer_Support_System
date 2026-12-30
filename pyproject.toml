@@ -3,9 +3,9 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "eva-customer-support-system"
+name = "eva-ai-customer-support"
 version = "0.1.0"
-description = "A Customer Support System"
+description = "Eva AI Customer Support"
 readme = "README.md"
 authors = [
     { name = "Aryan Jaiswal", email = "45aryanjaiswal45@gmail.com" }

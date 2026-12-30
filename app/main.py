@@ -22,7 +22,7 @@ from app.services.guardrails import validate
 from app.services.memory import seed_policies, upsert_fact
 
 BASE = Path(__file__).parent
-app = FastAPI(title='Eva Customer Support')
+app = FastAPI(title='Eva AI Customer Support')
 app.mount('/static', StaticFiles(directory=BASE/'static'), name='static')
 templates = Jinja2Templates(directory=BASE/'templates')
 workflow = None

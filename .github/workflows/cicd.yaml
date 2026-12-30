@@ -1,16 +1,22 @@
-name: Eva Customer Support CI/CD
+name: Eva AI Customer Support CI/CD
 
 on:
   push:
     branches: [main]
-    paths-ignore: [README.md]
+    paths-ignore:
+      - README.md
+      - PROJECT_EXPLANATION.md
+      - FIXES.md
+      - docs/**
+      - LICENSE
+      - .env.example
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: eva-customer-support-deployment
+  group: eva-ai-customer-support-deployment
   cancel-in-progress: false
 
 jobs:

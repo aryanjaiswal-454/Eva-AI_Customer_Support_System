@@ -2,6 +2,7 @@
 import re
 
 LANGUAGES = r"python|javascript|java|typescript|go|rust|c\+\+|c#"
+FOODS = r"chocolate cake|ice cream|cakes?|pizza|sushi|pasta|chocolate|tacos?|burgers?"
 
 
 def _compile(pattern: str) -> re.Pattern:
@@ -20,6 +21,8 @@ PATTERNS = (
         rf"\b(?:i prefer using|i now prefer|i prefer)\s+({LANGUAGES})(?![\w+#])")),
     ("notification_preference", _compile(
         r"\bi (?:now )?prefer\s+(email|sms|text|phone)\s+notifications?\b")),
+    ("favorite_food", _compile(
+        rf"\b(?:i (?:really )?(?:love|like)|my favorite food is)\s+({FOODS})\b")),
 )
 
 ORDER_ID = _compile(r"\bORD[- ]?(\d{4})\b")
@@ -28,6 +31,8 @@ MEMORY_QUESTION = _compile(
     r"\b(?:what(?:'s| is| was) my (?:name|favou?rite|order (?:number|id))"
     r"|do you (?:know|remember) my"
     r"|what (?:programming )?language do i prefer"
+    r"|what (?:do i|i) (?:love|like|prefer)"
+    r"|what (?:food|foods) do i (?:love|like|prefer)"
     r"|what did (?:i tell you|we discuss)"
     r"|(?:remember|know) about me"
     r"|summari[sz]e our conversation)\b")

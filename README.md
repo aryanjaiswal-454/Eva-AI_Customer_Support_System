@@ -1,4 +1,4 @@
-# Eva Customer Support System
+# Eva AI Customer Support
 
 A small, stateful customer support demonstration built with FastAPI and LangGraph. It routes customer questions to order lookup, policy retrieval, conversation memory, or a general answer. Refund requests pause for a reviewer before the sample order record is updated.
 
@@ -51,7 +51,7 @@ The default embedding dimension is 1024. The configured Pinecone index must use 
 2. Copy `.env.example` to `.env`, fill in your local values, and keep real credentials out of Git.
 
    ```dotenv
-   DATABASE_URL=postgresql://user:password@localhost:5432/eva_support
+   DATABASE_URL=postgresql://user:password@localhost:5432/eva_ai_customer_support
    AWS_REGION=us-east-1
    AWS_ACCESS_KEY_ID=your-access-key
    AWS_SECRET_ACCESS_KEY=your-secret-key
@@ -86,8 +86,8 @@ At startup, the service creates its PostgreSQL tables, seeds the sample order an
 Build and run the app with environment variables supplied by your local secret manager or deployment platform:
 
 ```powershell
-docker build -t eva-support .
-docker run --rm -p 8000:8000 --env-file .env eva-support
+docker build -t eva-ai-customer-support .
+docker run --rm -p 8000:8000 --env-file .env eva-ai-customer-support
 ```
 
 The image starts `uvicorn app.main:app` on port 8000. It does not contain `.env` or test files.

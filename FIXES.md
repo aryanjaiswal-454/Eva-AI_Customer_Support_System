@@ -14,9 +14,11 @@ This file records concrete changes made during the repository review and issues 
 | Deployment secrets | Removed unused required values for S3, embedding dimension, Pinecone readiness timeout, and disabled Rius configuration. Made Rius settings optional for deployment validation. | These values were either unused by the application or optional, so requiring them made deployments fail for unrelated reasons. |
 | Container build | Added a Python 3.14 `Dockerfile` and `.dockerignore`. | CI built the repository as a Docker image but no Dockerfile existed. |
 | Python packaging | Declared setuptools as the build backend and limited package discovery to `app*`, including frontend assets as package data. | `pip install -e .` failed because setuptools tried to treat `data` and `rails` as top-level Python packages. |
+| General answers | Tightened the LLM instructions to avoid inventing products, inventory, prices, or store capabilities when no catalog context is supplied. | The app has no product catalog, so general chat must not imply that it sells items mentioned by a customer. |
+| Preference memory | Added common food preferences to fact extraction and recognized “what do I love/like?” as a memory question. General answers no longer receive unrelated saved order facts. | A preference stated earlier should be answerable later without irrelevant order details. |
 | Local setup | Added `.env.example` and updated `project_structure.py` so it no longer creates an empty `.env`. | The setup template should be safe to commit, while the real environment file should remain local. |
 | Project docs | Replaced the placeholder README and added this explanation and fixes record. | The previous README contained no usable setup, architecture, or project overview. |
-| Project branding | Standardized the workflow, app, package, and documentation names on Eva. | Use the project name consistently. The deployment runner label is now `eva-ec2`. |
+| Project branding | Standardized the workflow, app, package, and documentation names on Eva AI Customer Support. | Use the project name consistently. The deployment runner label is now `eva-ec2`. |
 
 ## Known issues and boundaries
 

@@ -45,7 +45,7 @@ LangGraph's PostgreSQL checkpointer lets a pending workflow resume after the rev
 - `app/services/aws_client.py` constructs the Bedrock Runtime client from explicit AWS keys or the standard AWS credential chain. If only one of access key and secret key is configured, it raises an error.
 - `app/services/llm.py` caches a `ChatBedrock` client and converts system/user prompts into a model response.
 - `app/services/memory.py` creates or validates the configured 1024-dimensional Pinecone serverless index. Bedrock Titan embeddings power policy search and memory writes. Policy vectors use namespace `company-policy`; personal facts use `customer-memory`, with a Pinecone metadata filter on `thread_id`.
-- `app/services/facts.py` extracts a small set of explicit user statements (name, programming language preference, notification preference, and order ID). It also detects memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
+- `app/services/facts.py` extracts a small set of explicit user statements (name, programming language preference, notification preference, favorite food, and order ID). It also detects memory questions. Extraction is deterministic and is not a general-purpose personal data parser.
 - `app/services/guardrails.py` applies local regular-expression checks, then optionally invokes the NeMo input rail. The NeMo result is used as a block decision; generated NeMo replies are not returned as the support answer.
 
 ### Frontend
